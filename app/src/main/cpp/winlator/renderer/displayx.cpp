@@ -334,7 +334,7 @@ void DisplayX::networkThreadLoop() {
                             
                             break;
                         }    
-                        case DisplayXCodes::DESTROY_SWAPCHAIN: {
+                        case DisplayXCodes::DESTROY_SWAPCHAIN_NOTIFY: {
                             uint8_t id;
                             
                             if (static_cast<size_t>(size) < 5)
@@ -342,9 +342,9 @@ void DisplayX::networkThreadLoop() {
                                 
                             memcpy(&id, buf + 4, 1);
                             
-                            printf("Destroying client swapchain: id %d", id);
-                            
-                            swapchainManager->destroySwapchain(id);
+                            printf("Queueing client swapchain destruction: id %d", id);
+                                
+                            queueWindowEvent([id, this] { swapchainManager->destroySwapchain(id); });
                             break;
                         }
                         case DisplayXCodes::HDR_METADATA: {
@@ -513,7 +513,7 @@ void DisplayX::windowThreadLoop() {
         while (!requests.empty()) {
             auto presentRequest = std::move(requests.front());
             requests.pop_front();
-            
+                
             auto window = presentRequest->window;
             if (!window || !window->control) 
                 continue;
@@ -526,11 +526,12 @@ void DisplayX::windowThreadLoop() {
                 xserver->funcTable->pfnASurfaceTransactionSetBuffer(windowTransaction, window->control.get(), nullptr, presentRequest->sync_fence);
             }
             else {
-                if (presentRequest->colorSpace != UINT32_MAX)
-                    xserver->funcTable->pfnASurfaceTransactionSetBufferDataSpace(windowTransaction, window->control.get(), colorSpaceToADataSpace(presentRequest->colorSpace));
-                    
-                if (xserver->effectComposer->isSuitableForColorSwap(drawable)) {
-                    xserver->funcTable->pfnASurfaceTransactionSetBuffer(windowTransaction, window->control.get(), drawable->composerTexture->dstBuffer, presentRequest->sync_fence);
+                if (presentRequest->swapchain)
+                    xserver->funcTable->pfnASurfaceTransactionSetBufferDataSpace(windowTransaction, window->control.get(), colorSpaceToADataSpace(presentRequest->swapchain->colorSpace));
+                
+                auto effect = xserver->effectComposer->apply(drawable, presentRequest->sync_fence);
+                if (effect.first) {
+                    xserver->funcTable->pfnASurfaceTransactionSetBuffer(windowTransaction, window->control.get(), effect.first->buffer, effect.second);
                 }
                 else {
                     xserver->funcTable->pfnASurfaceTransactionSetBuffer(windowTransaction, window->control.get(), drawable->ahb, presentRequest->sync_fence);
@@ -539,10 +540,14 @@ void DisplayX::windowThreadLoop() {
                 xserver->funcTable->pfnASurfaceTransactionSetBufferTransparency(windowTransaction, window->control.get(), ASURFACE_TRANSACTION_TRANSPARENCY_OPAQUE);
                 
                 if (drawable->isDisplayX) {
-                    if (presentRequest->presentId == UINT64_MAX && presentRequest->presentMode != VK_PRESENT_MODE_FIFO_KHR)
+                    if (!presentRequest->swapchain)
+                        continue;
+                    
+                    auto swapchain = presentRequest->swapchain;
+                    if (presentRequest->presentId == UINT64_MAX && swapchain->presentMode != VK_PRESENT_MODE_FIFO_KHR)
                         continue;
                         
-                    auto it = completeContext->requests.find(presentRequest->swapchainId);
+                    auto it = completeContext->requests.find(swapchain->id);
                     if (it != completeContext->requests.end()) {
                         auto& param = *it->second;
                         
@@ -552,20 +557,22 @@ void DisplayX::windowThreadLoop() {
                         param.indexes.push_back(presentRequest->index);
                     }
                     else {
-                        completeContext->clientFd = presentRequest->clientFd;
-                        
                         auto param = std::make_unique<OnCompleteParams>();
                         param->presentId = presentRequest->presentId;
                         param->indexes.push_back(presentRequest->index);
-                        param->clientFd = presentRequest->clientFd;
-                        completeContext->requests[presentRequest->swapchainId] = std::move(param);
+                        param->clientFd = swapchain->fd;
+                        
+                        completeContext->requests[swapchain->id] = std::move(param);
                     }
                 }    
             }
         }
         
-        if (!completeContext->isEmpty())
+        if (!completeContext->isEmpty()) {
+            completeContext->contextQueue = contextQueue;
+            contextQueue->insert(completeContext.get());
             xserver->funcTable->pfnASurfaceTransactionSetOnComplete(windowTransaction, completeContext.release(), DisplayX::onCompleteCallback);
+        }
        
         if (hasRequests)
             xserver->funcTable->pfnASurfaceTransactionApply(windowTransaction);    
@@ -575,17 +582,14 @@ void DisplayX::windowThreadLoop() {
 void DisplayX::onCompleteCallback(void *context, ASurfaceTransactionStats *stats) {
     std::unique_ptr<OnCompleteContext> completeContext(static_cast<OnCompleteContext *>(context));
     
-    uint32_t requestCode = DisplayXCodes::PRESENT_COMPLETE;
-    char buf[1024];
-    
-    memcpy(buf, &requestCode, 4);
-    
-    uint32_t count = static_cast<uint32_t>(completeContext->requests.size());
-    memcpy(buf + 4, &count, 4);
-            
-    uint32_t start = 8;      
-      
     for (auto it = completeContext->requests.begin(); it != completeContext->requests.end(); it++) {
+        char buf[1024];
+        
+        uint32_t requestCode = DisplayXCodes::PRESENT_COMPLETE;
+        memcpy(buf, &requestCode, 4);
+            
+        uint32_t start = 4;    
+          
         memcpy(buf + start, &it->first, 1);
         start = start + 1;
         
@@ -598,9 +602,11 @@ void DisplayX::onCompleteCallback(void *context, ASurfaceTransactionStats *stats
         
         memcpy(buf + start, it->second->indexes.data(), count * sizeof(uint32_t));
         start = start + count * sizeof(uint32_t);
+        
+        send(it->second->clientFd, buf, start, MSG_NOSIGNAL);
     }
     
-    send(completeContext->clientFd, buf, start, MSG_NOSIGNAL);
+    completeContext->contextQueue->remove(completeContext.get());
 }
 
 void DisplayX::cursorThreadLoop() {
@@ -725,6 +731,7 @@ DisplayX::DisplayX(XServer *xserver) {
     
     swapchainManager = new SwapchainManager(xserver, epollFd);
     presentQueue = new PresentQueue();
+    contextQueue = new ContextQueue();
         
     windowThread = std::thread(&DisplayX::windowThreadLoop, this);
     networkThread = std::thread(&DisplayX::networkThreadLoop, this);
@@ -824,12 +831,11 @@ void DisplayX::requestWindowUpdate(Window *window) {
     if (!window || window->isHidden()) 
         return;
     
-    auto drawable = window->drawable.get();
-    
-    if (xserver->effectComposer->isSuitableForColorSwap(drawable))
-        xserver->effectComposer->apply(drawable);
-    
-    presentQueue->addRequest(window, window->hasExternalContents() ? window->externalContent : drawable);
+    auto drawable = window->hasExternalContents() ? window->externalContent : window->drawable.get();
+    if (!drawable)
+        return;
+        
+    presentQueue->addRequest(window, drawable);
     if (!presentRR)
         xserver->windowLock.notify();
 }
@@ -1160,4 +1166,45 @@ void DisplayX::setPerformanceMode(bool perfMode) {
 void DisplayX::setPresentRR(bool presentRR) {
     this->defaultRR = presentRR;
     this->presentRR.store(this->defaultRR.load());
+}
+
+PresentQueue *DisplayX::getPresentQueue() {
+    return this->presentQueue;
+}
+
+ContextQueue *DisplayX::getContextQueue() {
+    return this->contextQueue;
+}
+
+void DisplayX::refreshScreen() {
+    auto lock = xserver->windowLock.lock();
+    
+    const auto& windowTree = xserver->windowManager->getWindowTree();
+    auto& rootWindow = xserver->windowManager->getRootWindowRef();
+    
+    auto *temp = xserver->funcTable->pfnASurfaceTransactionCreate();
+    if (!temp)
+        return;
+    
+    for (const auto& entry : windowTree) {
+        auto window = entry.second;
+        if (window == rootWindow)
+            continue;
+            
+        if (!window->control)
+            continue;
+        
+        auto drawable = window->externalContent ? window->externalContent : window->drawable.get();
+        if (!drawable)
+            continue;
+            
+        auto effect = xserver->effectComposer->apply(drawable, -1);
+        if (effect.first)
+            xserver->funcTable->pfnASurfaceTransactionSetBuffer(temp, window->control.get(), effect.first->buffer, effect.second);
+        else
+            xserver->funcTable->pfnASurfaceTransactionSetBuffer(temp, window->control.get(), drawable->ahb, -1);    
+    }
+    
+    xserver->funcTable->pfnASurfaceTransactionApply(temp);
+    xserver->funcTable->pfnASurfaceTransactionDelete(temp);
 }
