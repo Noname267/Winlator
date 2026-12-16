@@ -30,7 +30,6 @@ import com.winlator.cmod.container.ContainerManager;
 import com.winlator.cmod.core.ExeIconExtractor;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.xenvironment.ImageFs;
-import com.winlator.cmod.core.StringUtils;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -54,7 +53,7 @@ public class FileManagerFragment extends Fragment {
     private File currentDir;
     private FileAdapter adapter;
     private ContainerManager containerManager;
-    private FloatingActionButton fabPaste; 
+    private FloatingActionButton fabPaste;
     private File clipboardFile = null;
     private boolean isCutOperation = false;
     private AlertDialog progressDialog;
@@ -109,7 +108,7 @@ public class FileManagerFragment extends Fragment {
 
         currentDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         if (!currentDir.exists()) {
-            currentDir = Environment.getExternalStorageDirectory(); 
+            currentDir = Environment.getExternalStorageDirectory();
         }
         loadDirectory(currentDir);
 
@@ -118,7 +117,7 @@ public class FileManagerFragment extends Fragment {
 
     private void showDriveMenu() {
         PopupMenu popup = new PopupMenu(getContext(), llDriveSelect);
-        
+
         popup.getMenu().add("Drive D: (Downloads)").setOnMenuItemClickListener(item -> {
             File downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
             if (downloadDir.exists()) {
@@ -134,7 +133,7 @@ public class FileManagerFragment extends Fragment {
         if (externalDrives != null) {
             for (File drive : externalDrives) {
                 if (!drive.getName().equals("emulated") && !drive.getName().equals("self")) {
-                    boolean alreadyAdded = false; 
+                    boolean alreadyAdded = false;
                     if (!alreadyAdded) {
                         popup.getMenu().add("External (" + drive.getName() + ")").setOnMenuItemClickListener(item -> {
                             loadDirectory(drive);
@@ -189,7 +188,7 @@ public class FileManagerFragment extends Fragment {
         File driveC = new File(container.getRootDir(), ".wine/drive_c");
 
         File windowsDir = new File(driveC, "windows");
-        
+
         if (driveC.exists() && driveC.isDirectory() && windowsDir.exists()) {
             loadDirectory(driveC);
             Toast.makeText(getContext(), "Opened C: (" + container.getName() + ")", Toast.LENGTH_SHORT).show();
@@ -238,7 +237,7 @@ public class FileManagerFragment extends Fragment {
 
         adapter = new FileAdapter(fileList);
         recyclerView.setAdapter(adapter);
-        
+
         if (fabPaste != null) {
             fabPaste.setVisibility(clipboardFile != null ? View.VISIBLE : View.GONE);
         }
@@ -246,11 +245,11 @@ public class FileManagerFragment extends Fragment {
 
     private void updateDriveButtonLabel(File dir) {
         if (tvDriveName == null || ivDriveIcon == null) return;
-        
+
         String path = dir.getAbsolutePath();
         if (path.contains("/drive_c")) {
             tvDriveName.setText("Drive C:");
-            ivDriveIcon.setImageResource(R.drawable.icon_wine); 
+            ivDriveIcon.setImageResource(R.drawable.icon_wine);
         } else if (path.startsWith(Environment.getExternalStorageDirectory().getAbsolutePath())) {
             tvDriveName.setText("Drive D:");
             ivDriveIcon.setImageResource(R.drawable.ic_internal_storage);
@@ -269,13 +268,13 @@ public class FileManagerFragment extends Fragment {
             Toast.makeText(getContext(), "Create a container first!", Toast.LENGTH_SHORT).show();
             return;
         }
-        
+
         if (containers.size() == 1) {
             action.onContainerSelected(containers.get(0));
         } else {
             String[] names = new String[containers.size()];
             for (int i = 0; i < containers.size(); i++) names[i] = containers.get(i).getName();
-            
+
             new AlertDialog.Builder(getContext())
                 .setTitle("Select Container")
                 .setItems(names, (dialog, which) -> action.onContainerSelected(containers.get(which)))
@@ -293,20 +292,18 @@ public class FileManagerFragment extends Fragment {
     }
 
     private String getContainerWineHome(Container container) {
-        // Returns the wine-internal home path, e.g. "/home/xuser" or "/home/xuser-1".
-        // container.getRootDir() is the Android path: <filesDir>/imagefs/home/xuser-<id>
+
         File imagefs = new File(getContext().getFilesDir(), "imagefs");
         String imagefsPath = normalizeFilePath(imagefs.getAbsolutePath());
         String rootPath    = normalizeFilePath(container.getRootDir().getAbsolutePath());
         return rootPath.startsWith(imagefsPath)
-            ? rootPath.substring(imagefsPath.length())   // "/home/xuser-1"
-            : "/home/" + ImageFs.USER;                   // fallback
+            ? rootPath.substring(imagefsPath.length())
+            : "/home/" + ImageFs.USER;
     }
 
     private String toDesktopWindowsPath(File file, Container container) {
         String filePath = normalizeFilePath(file.getAbsolutePath());
 
-        // C: is implicit — never stored in drivesIterator(). Always <rootDir>/.wine/drive_c
         File   driveC     = new File(container.getRootDir(), ".wine/drive_c");
         String driveCPath = normalizeFilePath(driveC.getAbsolutePath());
         if (filePath.equals(driveCPath) || filePath.startsWith(driveCPath + File.separator)) {
@@ -394,13 +391,15 @@ public class FileManagerFragment extends Fragment {
         return parentPath;
     }
 
+    private String escapeExecPath(String path) {
+        return path == null ? "" : path.replace("\\", "\\\\\\\\");
+    }
+
     private void writeDesktopEntry(PrintWriter writer, String name, String execPath, String path, String icon, Container container) {
         writer.println("[Desktop Entry]");
         writer.println("Name=" + name);
-        // .desktop format requires backslashes doubled (\\) and spaces escaped (\ ).
-        // Without this, Shortcut.unescape() strips every \ treating them as escape
-        // characters, destroying the entire Windows path.
-        String escapedExecPath = StringUtils.escapeFileDOSPath(execPath);
+
+        String escapedExecPath = escapeExecPath(execPath);
         String winePrefix = getContainerWineHome(container) + "/.wine";
         writer.println("Exec=env WINEPREFIX=\"" + winePrefix + "\" wine " + escapedExecPath);
         writer.println("Type=Application");
@@ -417,7 +416,7 @@ public class FileManagerFragment extends Fragment {
             try (PrintWriter writer = new PrintWriter(new FileWriter(tempShortcut))) {
                 writer.println("[Desktop Entry]");
                 writer.println("Name=" + file.getName());
-                writer.println("Exec=env WINEPREFIX=\"" + winePrefix + "\" wine \"" + file.getAbsolutePath() + "\"");
+                writer.println("Exec=env WINEPREFIX=\"" + winePrefix + "\" wine " + escapeExecPath(toDesktopWindowsPath(file, container)));
                 writer.println("Type=Application");
                 writer.println("container_id:" + container.id);
             }
@@ -437,7 +436,6 @@ public class FileManagerFragment extends Fragment {
     private void createShortcutDirectly(File file, Container container) {
         try {
             String displayName = getSmartDisplayName(file);
-            String unixPath = file.getAbsolutePath();
             String winePrefix = getContainerWineHome(container) + "/.wine";
             File shortcutsDir = container.getDesktopDir();
             if (!shortcutsDir.exists()) shortcutsDir.mkdirs();
@@ -446,7 +444,7 @@ public class FileManagerFragment extends Fragment {
             try (PrintWriter writer = new PrintWriter(new FileWriter(desktopFile))) {
                 writer.println("[Desktop Entry]");
                 writer.println("Name=" + displayName);
-                writer.println("Exec=env WINEPREFIX=\"" + winePrefix + "\" wine \"" + unixPath + "\"");
+                writer.println("Exec=env WINEPREFIX=\"" + winePrefix + "\" wine " + escapeExecPath(toDesktopWindowsPath(file, container)));
                 writer.println("Type=Application");
                 writer.println("Icon=" + displayName);
                 writer.println("container_id:" + container.id);
@@ -517,7 +515,7 @@ public class FileManagerFragment extends Fragment {
     private File getUniqueDestination(File dir, String name) {
         File dest = new File(dir, name);
         if (!dest.exists()) return dest;
-        
+
         String baseName = name;
         String extension = "";
         int dotIndex = name.lastIndexOf('.');
@@ -525,7 +523,7 @@ public class FileManagerFragment extends Fragment {
             baseName = name.substring(0, dotIndex);
             extension = name.substring(dotIndex);
         }
-        
+
         int counter = 1;
         while (dest.exists()) {
             dest = new File(dir, baseName + " (" + counter + ")" + extension);
@@ -556,7 +554,7 @@ public class FileManagerFragment extends Fragment {
                 if (isCutOperation && !isOperationCancelled) {
                     long srcSize = getFolderSize(source);
                     long dstSize = getFolderSize(dest);
-                    
+
                     if (srcSize > 0 && srcSize == dstSize && source.canRead()) {
                         deleteRecursive(source);
                     } else {
@@ -614,7 +612,7 @@ public class FileManagerFragment extends Fragment {
         progressBar = new ProgressBar(getContext(), null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setIndeterminate(false);
         progressBar.setMax(100);
-        
+
         layout.addView(progressBar);
 
         progressText = new TextView(getContext());
@@ -638,7 +636,7 @@ public class FileManagerFragment extends Fragment {
     private void updateProgress(long current, long total) {
         int percent = (total > 0) ? (int) ((current * 100) / total) : 0;
         final String status = formatSize(current) + " / " + formatSize(total);
-        
+
         new Handler(Looper.getMainLooper()).post(() -> {
             if (progressBar != null) progressBar.setProgress(percent);
             if (progressPercent != null) progressPercent.setText(percent + "%");
@@ -683,7 +681,7 @@ public class FileManagerFragment extends Fragment {
         try {
             in = new FileInputStream(source);
             out = new FileOutputStream(dest);
-            
+
             byte[] buffer = new byte[8192];
             int len;
             long ONE_MB = 1024 * 1024;
@@ -691,10 +689,10 @@ public class FileManagerFragment extends Fragment {
             while ((len = in.read(buffer)) > 0) {
                 if (isOperationCancelled) break;
                 out.write(buffer, 0, len);
-                
+
                 long oldTotal = totalCopied.get();
                 long newTotal = totalCopied.addAndGet(len);
-                
+
                 if ((newTotal / ONE_MB) > (oldTotal / ONE_MB)) {
                     updateProgress(newTotal, totalBytes);
                 }
@@ -724,7 +722,7 @@ public class FileManagerFragment extends Fragment {
         final EditText input = new EditText(getContext());
         input.setText(file.getName());
         builder.setView(input);
-        
+
         builder.setPositiveButton("OK", (dialog, which) -> {
             String newName = input.getText().toString();
             File newFile = new File(file.getParent(), newName);
@@ -745,13 +743,13 @@ public class FileManagerFragment extends Fragment {
 
     private void showFileOptions(File file, View anchor) {
         PopupMenu popup = new PopupMenu(getContext(), anchor);
-        
+
         if (isExecutable(file)) {
             popup.getMenu().add("Run / Open").setOnMenuItemClickListener(item -> {
                 performContainerAction(file, container -> runFileDirectly(file, container));
                 return true;
             });
-            
+
             popup.getMenu().add("Create Shortcut").setOnMenuItemClickListener(item -> {
                 performContainerAction(file, container -> createShortcutDirectly(file, container));
                 return true;
@@ -768,7 +766,7 @@ public class FileManagerFragment extends Fragment {
                 .setNegativeButton("No", null)
                 .show();
              return true;
-        }); 
+        });
         popup.show();
     }
 
@@ -776,7 +774,7 @@ public class FileManagerFragment extends Fragment {
         String filename = cleanGameName(file.getName());
         String lowerName = filename.toLowerCase();
         List<String> genericNames = Arrays.asList(
-            "game", "launcher", "setup", "installer", "start", "run", 
+            "game", "launcher", "setup", "installer", "start", "run",
             "speed", "update", "patch", "loader", "client", "app", "main", "boot", "play",
             "application", "shipping", "x64", "x86", "win64", "win32", "binaries"
         );
@@ -829,7 +827,7 @@ public class FileManagerFragment extends Fragment {
             File file = files.get(position);
             holder.tvName.setText(file.getName());
             if (file.isDirectory()) {
-                holder.ivIcon.setImageResource(R.drawable.icon_open); 
+                holder.ivIcon.setImageResource(R.drawable.icon_open);
                 holder.tvDetails.setText("Folder");
                 holder.btMenu.setVisibility(View.VISIBLE);
                 holder.btMenu.setImageResource(android.R.drawable.ic_menu_more);
@@ -838,7 +836,7 @@ public class FileManagerFragment extends Fragment {
             } else {
                 holder.tvDetails.setText(formatSize(file.length()));
                 boolean isExe = isExecutable(file);
-                if (isExe) holder.ivIcon.setImageResource(R.drawable.icon_wine); 
+                if (isExe) holder.ivIcon.setImageResource(R.drawable.icon_wine);
                 else holder.ivIcon.setImageResource(android.R.drawable.ic_menu_agenda);
                 holder.btMenu.setVisibility(View.VISIBLE);
                 holder.btMenu.setImageResource(android.R.drawable.ic_menu_more);
