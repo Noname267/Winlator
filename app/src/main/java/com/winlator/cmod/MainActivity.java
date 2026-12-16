@@ -3,9 +3,9 @@ package com.winlator.cmod;
 import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
@@ -87,7 +87,10 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         // Load the user's preferred theme
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-        isDarkMode = sharedPreferences.getBoolean("dark_mode", false);
+        if (!sharedPreferences.contains("dark_mode")) {
+            sharedPreferences.edit().putBoolean("dark_mode", true).apply();
+        }
+        isDarkMode = sharedPreferences.getBoolean("dark_mode", true);
 
         // Apply the theme based on the preference
         if (isDarkMode) {
