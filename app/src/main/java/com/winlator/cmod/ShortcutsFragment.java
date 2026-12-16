@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
@@ -26,6 +28,8 @@ import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -65,10 +69,74 @@ public class ShortcutsFragment extends Fragment {
     private RecyclerView recyclerView;
     private TextView emptyTextView;
     private ContainerManager manager;
+    private Shortcut shortcutForIconUpdate;
+    private ActivityResultLauncher<String> iconPickerLauncher;
+
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setHasOptionsMenu(false);
+
+        iconPickerLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+            if (uri != null && shortcutForIconUpdate != null) {
+                updateShortcutIcon(uri, shortcutForIconUpdate);
+            }
+        });
+    }
+
+    private File getImagesDir() {
+        File targetDir = new File(Environment.getExternalStorageDirectory(), "Winlator/icons");
+        if (!targetDir.exists()) targetDir.mkdirs();
+
+        File nomedia = new File(targetDir, ".nomedia");
+        if (!nomedia.exists()) {
+            try {
+                nomedia.createNewFile();
+            } catch (IOException e) {}
+        }
+        return targetDir;
+    }
+
+    private Bitmap loadUserIcon(Shortcut shortcut) {
+        File userIcon = new File(getImagesDir(), FileUtils.getBasename(shortcut.file.getPath()) + ".user.png");
+        return userIcon.isFile() ? BitmapFactory.decodeFile(userIcon.getPath()) : null;
+    }
+
+    private Bitmap decodeScaledBitmap(Uri uri, int maxSize) throws IOException {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (InputStream is = requireContext().getContentResolver().openInputStream(uri)) {
+            BitmapFactory.decodeStream(is, null, bounds);
+        }
+
+        int sampleSize = 1;
+        while ((bounds.outWidth / (sampleSize * 2)) >= maxSize && (bounds.outHeight / (sampleSize * 2)) >= maxSize) {
+            sampleSize *= 2;
+        }
+
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sampleSize;
+        try (InputStream is = requireContext().getContentResolver().openInputStream(uri)) {
+            return BitmapFactory.decodeStream(is, null, options);
+        }
+    }
+
+    private void updateShortcutIcon(Uri sourceUri, Shortcut shortcut) {
+        try {
+            File destFile = new File(getImagesDir(), FileUtils.getBasename(shortcut.file.getPath()) + ".user.png");
+            Bitmap bitmap = decodeScaledBitmap(sourceUri, 512);
+            if (bitmap == null) throw new IOException("Unsupported image");
+
+            try (FileOutputStream os = new FileOutputStream(destFile)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, os);
+            }
+            bitmap.recycle();
+
+            Toast.makeText(getContext(), "Icon updated!", Toast.LENGTH_SHORT).show();
+            if (recyclerView != null && recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged();
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "Error saving icon", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
@@ -145,7 +213,9 @@ public class ShortcutsFragment extends Fragment {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             final Shortcut item = data.get(position);
-            if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
+            Bitmap customIcon = loadUserIcon(item);
+            if (customIcon != null) holder.imageView.setImageBitmap(customIcon);
+            else if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
             holder.title.setText(item.name);
             holder.subtitle.setText(item.container.getName());
             holder.menuButton.setOnClickListener((v) -> showListItemMenu(v, item));
@@ -167,6 +237,10 @@ public class ShortcutsFragment extends Fragment {
                 int itemId = menuItem.getItemId();
                 if (itemId == R.id.shortcut_settings) {
                     (new ShortcutSettingsDialog(ShortcutsFragment.this, shortcut)).show();
+                }
+                else if (itemId == R.id.shortcut_change_icon) {
+                    shortcutForIconUpdate = shortcut;
+                    iconPickerLauncher.launch("image/*");
                 }
                 else if (itemId == R.id.shortcut_remove) {
                     ContentDialog.confirm(context, R.string.do_you_want_to_remove_this_shortcut, () -> {
@@ -399,9 +473,13 @@ public class ShortcutsFragment extends Fragment {
 
     private void addShortcutToScreen(Shortcut shortcut) {
         ShortcutManager shortcutManager = getSystemService(requireContext(), ShortcutManager.class);
-        if (shortcutManager != null && shortcutManager.isRequestPinShortcutSupported())
+        if (shortcutManager != null && shortcutManager.isRequestPinShortcutSupported()) {
+            Bitmap bmp = loadUserIcon(shortcut);
+            if (bmp == null) bmp = shortcut.icon;
+            if (bmp == null) bmp = BitmapFactory.decodeResource(getResources(), R.drawable.icon_wine);
             shortcutManager.requestPinShortcut(buildScreenShortCut(shortcut.name, shortcut.name, shortcut.container.id,
-                    shortcut.file.getPath(), Icon.createWithBitmap(shortcut.icon), shortcut.getExtra("uuid")), null);
+                    shortcut.file.getPath(), Icon.createWithBitmap(bmp), shortcut.getExtra("uuid")), null);
+        }
     }
 
     public static void disableShortcutOnScreen(Context context, Shortcut shortcut) {

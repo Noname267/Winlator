@@ -17,6 +17,7 @@
         android:paddingRight="32dp"
         android:layout_gravity="center"
         android:gravity="right"
+        android:id="@+id/LLContainer"
         android:background="@drawable/preloader_background">
 
         <LinearLayout
