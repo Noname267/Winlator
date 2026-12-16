@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-
 public class ExeIconExtractor {
 
     private static final String TAG = "ExeIconExtractor";
@@ -26,7 +25,6 @@ public class ExeIconExtractor {
     public static final int ICON_SIZE    = 256;
     public static final int COVER_WIDTH  = 600;
     public static final int COVER_HEIGHT = 900;
-
 
     public static boolean extractIcon(File exeFile, File destinationFile) {
         return extractAndSave(exeFile, destinationFile, false);
@@ -51,7 +49,6 @@ public class ExeIconExtractor {
             return null;
         }
     }
-
 
     private static boolean extractAndSave(File exeFile, File destinationFile, boolean isCover) {
         String label = isCover ? "cover" : "icon";
@@ -84,10 +81,7 @@ public class ExeIconExtractor {
             Log.w(TAG, "[extractAndSave:" + label + "] PE extraction returned null for: " + exeFile.getName()
                     + " — no icon found or format not supported");
             if (!isCover) return false;
-            // Cover fallback: generate a 32x32 solid-color placeholder so the cover
-            // pipeline still produces an image (dark blurred background + no icon).
-            // getDominantColor / darkenColor are unused by the caller but kept for
-            // possible future use.
+
             Log.d(TAG, "[extractAndSave:cover] Generating fallback solid-color cover");
             raw = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
             raw.eraseColor(0xFF1A1A2E);
@@ -140,7 +134,6 @@ public class ExeIconExtractor {
 
         return true;
     }
-
 
     private static Bitmap buildCover(Bitmap icon) {
         Bitmap cover = Bitmap.createBitmap(COVER_WIDTH, COVER_HEIGHT, Bitmap.Config.ARGB_8888);
@@ -269,11 +262,11 @@ public class ExeIconExtractor {
                     return null;
                 }
 
-                raf.skipBytes(2); // Machine
+                raf.skipBytes(2);
                 int numSections   = readLE16(raf);
-                raf.skipBytes(12); // TimeDateStamp + PointerToSymbolTable + NumberOfSymbols
+                raf.skipBytes(12);
                 int optHeaderSize = readLE16(raf);
-                raf.skipBytes(2); // Characteristics
+                raf.skipBytes(2);
 
                 long optHeaderStart = raf.getFilePointer();
                 Log.d(TAG, "[PE:step4] numSections=" + numSections
@@ -312,9 +305,9 @@ public class ExeIconExtractor {
                     byte[] nm = new byte[8];
                     raf.readFully(nm);
                     String secName = new String(nm).trim().replace("\0", "");
-                    raf.skipBytes(4); // VirtualSize
+                    raf.skipBytes(4);
                     long vAddr  = readLE32(raf) & 0xFFFFFFFFL;
-                    raf.skipBytes(4); // SizeOfRawData
+                    raf.skipBytes(4);
                     long rawOff = readLE32(raf) & 0xFFFFFFFFL;
                     raf.skipBytes(16);
 
@@ -345,7 +338,6 @@ public class ExeIconExtractor {
             }
         }
 
-
         private static Bitmap extractBestIcon(RandomAccessFile raf, long rsrcBase,
                                               long rsrcRVA, String exeName) throws Exception {
             Log.d(TAG, "[GroupIcon] Walking resource dir at fileOffset=0x"
@@ -363,7 +355,7 @@ public class ExeIconExtractor {
             for (int i = 0; i < idCountL1; i++) {
                 raf.seek(rsrcBase + 16 + namedL1 * 8 + i * 8);
                 int typeId = readLE16(raf);
-                readLE16(raf); // high word
+                readLE16(raf);
                 int off = readLE32(raf);
 
                 String typeName = typeId == 3  ? " (RT_ICON)"
@@ -371,7 +363,7 @@ public class ExeIconExtractor {
                                 : "";
                 Log.d(TAG, "[GroupIcon] L1 entry[" + i + "] typeId=" + typeId + typeName);
 
-                if (typeId != 14) continue; // RT_GROUP_ICON = 14
+                if (typeId != 14) continue;
                 foundGroupIcon = true;
 
                 long subDir = rsrcBase + (off & 0x7FFFFFFF);
@@ -387,7 +379,7 @@ public class ExeIconExtractor {
                 }
 
                 raf.seek(subDir + 16);
-                readLE16(raf); readLE16(raf); // entry name/id
+                readLE16(raf); readLE16(raf);
                 int off2 = readLE32(raf);
 
                 long subDir2 = rsrcBase + (off2 & 0x7FFFFFFF);
@@ -415,7 +407,7 @@ public class ExeIconExtractor {
 
                 long grpDataOffset = rsrcBase + (dataRVA - rsrcRVA);
                 raf.seek(grpDataOffset);
-                raf.skipBytes(4); // idReserved + idType
+                raf.skipBytes(4);
                 int iconCount = readLE16(raf);
                 Log.d(TAG, "[GroupIcon] GRPICONDIR iconCount=" + iconCount);
 
@@ -428,9 +420,9 @@ public class ExeIconExtractor {
                 for (int j = 0; j < iconCount; j++) {
                     int w = raf.read() & 0xFF;
                     int h = raf.read() & 0xFF;
-                    raf.skipBytes(2); // colorCount + reserved
-                    raf.skipBytes(4); // planes + bitCount
-                    raf.skipBytes(4); // bytesInRes
+                    raf.skipBytes(2);
+                    raf.skipBytes(4);
+                    raf.skipBytes(4);
                     int iconId = readLE16(raf);
                     if (w == 0) w = 256;
                     if (h == 0) h = 256;
@@ -466,7 +458,6 @@ public class ExeIconExtractor {
             return null;
         }
 
-
         private static Bitmap extractRtIcon(RandomAccessFile raf, long rsrcBase,
                                             long rsrcRVA, int iconId) throws Exception {
             raf.seek(rsrcBase + 12);
@@ -479,7 +470,7 @@ public class ExeIconExtractor {
                 readLE16(raf);
                 int off = readLE32(raf);
 
-                if (typeId != 3) continue; // RT_ICON = 3
+                if (typeId != 3) continue;
 
                 long subDir = rsrcBase + (off & 0x7FFFFFFF);
                 raf.seek(subDir + 12);
@@ -557,15 +548,6 @@ public class ExeIconExtractor {
             return null;
         }
 
-
-        /**
-         * Decode a raw DIB (Device-Independent Bitmap) as stored inside ICO/RT_ICON.
-         *
-         * Differences from a standalone BMP:
-         *  - No BITMAPFILEHEADER prefix
-         *  - Height = 2x real height (XOR mask + AND mask stacked)
-         *  - 32bpp pre-Vista icons often have alpha=0 everywhere; fall back to AND mask
-         */
         private static Bitmap decodeDIB(byte[] data, int iconId) {
             try {
                 if (data.length < 40) {
@@ -577,7 +559,7 @@ public class ExeIconExtractor {
                 int headerSize  = readLE32(data, 0);
                 int width       = readLE32(data, 4);
                 int rawHeight   = readLE32(data, 8);
-                int height      = rawHeight / 2; // stored as 2x (XOR mask + AND mask)
+                int height      = rawHeight / 2;
                 int bpp         = readLE16(data, 14);
                 int compression = readLE32(data, 16);
 
@@ -793,7 +775,6 @@ public class ExeIconExtractor {
                 return null;
             }
         }
-
 
         private static int readLE16(RandomAccessFile r) throws Exception {
             return (r.read() & 0xFF) | ((r.read() & 0xFF) << 8);
