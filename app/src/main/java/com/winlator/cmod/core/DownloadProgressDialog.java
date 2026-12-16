@@ -2,10 +2,14 @@ package com.winlator.cmod.core;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.TextView;
+
+import androidx.preference.PreferenceManager;
 
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.winlator.cmod.R;
@@ -34,6 +38,15 @@ public class DownloadProgressDialog {
         }
     }
 
+    private void applyTheme() {
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(activity);
+        boolean isDarkMode = preferences.getBoolean("dark_mode", false);
+        dialog.findViewById(R.id.LLContainer).setBackgroundResource(isDarkMode ? R.drawable.preloader_background_dark : R.drawable.preloader_background);
+        ((TextView)dialog.findViewById(R.id.TextView)).setTextColor(isDarkMode ? Color.WHITE : activity.getResources().getColor(R.color.colorPrimaryDark));
+        ((TextView)dialog.findViewById(R.id.TVProgress)).setTextColor(isDarkMode ? Color.WHITE : Color.parseColor("#757575"));
+        ((CircularProgressIndicator)dialog.findViewById(R.id.CircularProgressIndicator)).setTrackColor(Color.parseColor(isDarkMode ? "#616161" : "#bdbdbd"));
+    }
+
     public void show() {
         show(null);
     }
@@ -50,6 +63,7 @@ public class DownloadProgressDialog {
         if (isShowing()) return;
         close();
         if (dialog == null) create();
+        applyTheme();
 
         if (textResId > 0) ((TextView)dialog.findViewById(R.id.TextView)).setText(textResId);
 
