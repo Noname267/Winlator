@@ -16,6 +16,7 @@
         android:paddingRight="32dp"
         android:gravity="center_vertical"
         android:layout_gravity="center"
+        android:id="@+id/LLContainer"
         android:background="@drawable/preloader_background">
 
         <ProgressBar
