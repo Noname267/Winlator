@@ -1500,7 +1500,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         cbEnableHaptics.setChecked(preferences.getBoolean("touchscreen_haptics_enabled", false));
         
         final CheckBox cbDisableMouse = dialog.findViewById(R.id.CBDisableMouse);
-        cbDisableMouse.setChecked(xServer.isMouseDisabled());
+        cbDisableMouse.setChecked(!touchpadView.isMouseEnabled());
 
         final Runnable updateProfile = () -> {
             int position = sProfile.getSelectedItemPosition();
@@ -1534,7 +1534,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             editor.putBoolean("touchscreen_haptics_enabled", isHapticsEnabled);
             editor.apply();
             
-            xServer.setMouseDisabled(isMouseDisabled);
+            touchpadView.setMouseEnabled(!isMouseDisabled);
 
             if (isTimeoutEnabled) {
                 startTouchscreenTimeout(); // Start the timeout functionality if enabled
