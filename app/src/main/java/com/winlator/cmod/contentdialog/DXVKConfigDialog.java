@@ -268,10 +268,8 @@ public class DXVKConfigDialog extends ContentDialog {
             itemList.add(entryName.substring(firstDashIndex + 1));
         }
 
-        for (int i = 0; i < itemList.size(); i++) {
-            if (itemList.get(i).contains("arm64ec") && !isARM64EC)
-                itemList.remove(i);
-        }
+        if (!isARM64EC) itemList.removeIf(item -> item.contains("arm64ec"));
+        itemList.sort((a, b) -> com.winlator.cmod.contents.ContentVersionOrder.compare("DXVK", b, "DXVK", a));
 
         spinner.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, itemList));
         dxvkVersions = itemList;
@@ -292,6 +290,8 @@ public class DXVKConfigDialog extends ContentDialog {
             int versionCode = profile.verCode;     // Unique version code if available
             itemList.add(new VKD3DVersionItem(displayName, versionCode));
         }
+
+        itemList.subList(1, itemList.size()).sort((a, b) -> com.winlator.cmod.contents.ContentVersionOrder.compare("VKD3D", b.toString(), "VKD3D", a.toString()));
 
         ArrayAdapter<VKD3DVersionItem> adapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, itemList);
         spinner.setAdapter(adapter);
