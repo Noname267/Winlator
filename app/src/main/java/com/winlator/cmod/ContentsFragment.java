@@ -245,7 +245,14 @@ public class ContentsFragment extends Fragment {
         } else {
             emptyText.setVisibility(View.GONE);
             recyclerView.setVisibility(View.VISIBLE);
-            recyclerView.setAdapter(new ContentItemAdapter(profiles));
+            List<ContentProfile> sortedProfiles = new java.util.ArrayList<>(profiles);
+            sortedProfiles.sort((left, right) -> {
+                int installed = Boolean.compare(right.remoteUrl == null, left.remoteUrl == null);
+                if (installed != 0) return installed;
+                int version = com.winlator.cmod.contents.ContentVersionOrder.compare(right.type.toString(), right.verName, left.type.toString(), left.verName);
+                return version != 0 ? version : Integer.compare(right.verCode, left.verCode);
+            });
+            recyclerView.setAdapter(new ContentItemAdapter(sortedProfiles));
         }
     }
 
