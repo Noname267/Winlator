@@ -949,11 +949,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
     }
 
+    private Context getDialogContext() {
+        return isDarkMode ? new android.view.ContextThemeWrapper(this, R.style.AppThemeFullscreen_Dark) : this;
+    }
+
     private void showVibrationDialog() {
         if (winHandler == null)
             return;
 
-        Context context = this;
+        Context context = getDialogContext();
         int maxControllers = externalControllerHandler.getMaxControllers();
         boolean[] checkedItems = new boolean[maxControllers];
         String[] items = new String[maxControllers];
@@ -1455,7 +1459,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     private void showInputControlsDialog() {
-        final ContentDialog dialog = new ContentDialog(this, R.layout.input_controls_dialog);
+        final ContentDialog dialog = new ContentDialog(getDialogContext(), R.layout.input_controls_dialog);
         dialog.setTitle(R.string.input_controls);
         dialog.setIcon(R.drawable.icon_input_controls);
 
@@ -1481,7 +1485,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 profileItems.add(profile.getName());
             }
 
-            sProfile.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, profileItems));
+            sProfile.setAdapter(new ArrayAdapter<>(sProfile.getContext(), android.R.layout.simple_spinner_dropdown_item, profileItems));
             sProfile.setSelection(selectedPosition);
         };
         loadProfileSpinner.run();
