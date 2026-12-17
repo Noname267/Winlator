@@ -1279,6 +1279,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             VulkanXServerView.loadNativeLibrary();
             VulkanXServerView vulkanView = new VulkanXServerView(this, xServer);
             vulkanView.setFilterMode(textureFilter == 1 ? 0 : 1);
+            String presentMode = displayConfig.get("presentMode", "fifo");
+            vulkanView.setPresentMode(presentMode.equals("mailbox") ? 1 : 2);
             xServerView = vulkanView;
         }
         else {
