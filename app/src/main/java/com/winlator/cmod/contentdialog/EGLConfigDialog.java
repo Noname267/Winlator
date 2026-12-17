@@ -17,7 +17,10 @@ public class EGLConfigDialog extends ContentDialog {
         super(anchor.getContext(), R.layout.egl_config_dialog);
         context = anchor.getContext();
         setIcon(R.drawable.icon_settings);
-        setTitle("EGL " + context.getString(R.string.configuration));
+        Spinner sDisplayDriver = anchor.getRootView().findViewById(R.id.SDisplayDriver);
+        String driverName = sDisplayDriver != null && sDisplayDriver.getSelectedItem() != null
+                ? sDisplayDriver.getSelectedItem().toString() : "EGL";
+        setTitle(driverName + " " + context.getString(R.string.configuration));
        
         final Spinner sSurfaceFormat = findViewById(R.id.SSurfaceFormat);
         final Spinner sTextureFilter = findViewById(R.id.STextureFilter);
