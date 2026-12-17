@@ -1201,6 +1201,7 @@ public class ContainerDetailFragment extends Fragment {
                 itemList.add(entryName.substring(firstDashIndex + 1));
             }
         }
+        itemList.sort((a, b) -> com.winlator.cmod.contents.ContentVersionOrder.compare("Box64", b, "Box64", a));
         spinner.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, itemList));
         if (container != null)
             AppUtils.setSpinnerSelectionFromValue(spinner, container.getBox64Version());
