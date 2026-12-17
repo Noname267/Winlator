@@ -42,7 +42,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
-public class XServerView extends SurfaceView implements SurfaceHolder.Callback, WindowManager.OnWindowModificationListener, Pointer.OnPointerMotionListener, CursorManager.OnCursorModificationListener {
+public class XServerView extends XServerRendererView implements SurfaceHolder.Callback, WindowManager.OnWindowModificationListener, Pointer.OnPointerMotionListener, CursorManager.OnCursorModificationListener {
     static final String RENDERER_LOG_STRING = "Renderer";
     private XServer xServer;
     private Context context;
@@ -58,7 +58,7 @@ public class XServerView extends SurfaceView implements SurfaceHolder.Callback, 
     private boolean cursorVisible = true;
     
     public XServerView(Context context, XServer xserver) {
-        super(context);
+        super(context, xserver);
         this.xServer = xserver;
         this.context = context;
         getHolder().addCallback(this);
@@ -121,6 +121,10 @@ public class XServerView extends SurfaceView implements SurfaceHolder.Callback, 
     public void setMagnifierZoom(float magnifierZoom) {
         this.magnifierZoom = magnifierZoom;
         nativeSetMagnifierZoom(magnifierZoom);
+    }
+
+    public void compositeRedirect(int srcDrawableId, int dstDrawableId, short dstX, short dstY) {
+        nativeCompositeRedirect(srcDrawableId, dstDrawableId, dstX, dstY);
     }
 
     public void setUnviewableWMClass(String unviewableWMName) {

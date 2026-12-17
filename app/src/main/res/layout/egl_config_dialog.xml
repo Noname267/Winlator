@@ -38,6 +38,24 @@
 			android:entries="@array/texture_filter_entries"
 			android:id="@+id/STextureFilter"
 			android:spinnerMode="dialog" />
+
+		<TextView
+			android:id="@+id/TVPresentMode"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:text="Present Mode"
+			android:textAppearance="?android:attr/textAppearanceMedium"
+			android:paddingBottom="8dp"
+			android:visibility="gone" />
+
+		<Spinner
+			style="@style/ComboBox"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:entries="@array/vulkan_present_mode_entries"
+			android:id="@+id/SPresentMode"
+			android:spinnerMode="dialog"
+			android:visibility="gone" />
 	</LinearLayout>
 
 </ScrollView>

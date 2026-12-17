@@ -28,6 +28,7 @@ import com.winlator.cmod.xserver.Pointer;
 import com.winlator.cmod.xserver.XServer;
 
 public class TouchpadView extends View {
+    private boolean mouseEnabled = true;
     private static final byte MAX_FINGERS = 4;
     private static final short MAX_TWO_FINGERS_SCROLL_DISTANCE = 350;
     public static final byte MAX_TAP_TRAVEL_DISTANCE = 10;
@@ -164,8 +165,17 @@ public class TouchpadView extends View {
 //        this.isTouchscreenMode = isTouchscreenMode;
 //    }
 
+    public void setMouseEnabled(boolean mouseEnabled) {
+        this.mouseEnabled = mouseEnabled;
+    }
+
+    public boolean isMouseEnabled() {
+        return mouseEnabled;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (!mouseEnabled && !event.isFromSource(InputDevice.SOURCE_MOUSE)) return true;
         boolean isTouchscreenMode = preferences.getBoolean("touchscreen_toggle", false);
 
         // Reset the timeout timer to keep controls visible

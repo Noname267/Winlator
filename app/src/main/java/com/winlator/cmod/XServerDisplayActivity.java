@@ -96,6 +96,8 @@ import com.winlator.cmod.widget.InputControlsView;
 import com.winlator.cmod.widget.LogView;
 import com.winlator.cmod.widget.MagnifierView;
 import com.winlator.cmod.widget.TouchpadView;
+import com.winlator.cmod.widget.VulkanXServerView;
+import com.winlator.cmod.widget.XServerRendererView;
 import com.winlator.cmod.widget.XServerView;
 import com.winlator.cmod.winhandler.MouseEventFlags;
 import com.winlator.cmod.winhandler.TaskManagerDialog;
@@ -135,7 +137,7 @@ import java.util.regex.Pattern;
 import cn.sherlock.com.sun.media.sound.SF2Soundbank;
 
 public class XServerDisplayActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
-    private XServerView xServerView;
+    private XServerRendererView xServerView;
     private InputControlsView inputControlsView;
     private TouchpadView touchpadView;
     private XEnvironment environment;
@@ -947,11 +949,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
     }
 
+    private Context getDialogContext() {
+        return isDarkMode ? new android.view.ContextThemeWrapper(this, R.style.AppThemeFullscreen_Dark) : this;
+    }
+
     private void showVibrationDialog() {
         if (winHandler == null)
             return;
 
-        Context context = this;
+        Context context = getDialogContext();
         int maxControllers = externalControllerHandler.getMaxControllers();
         boolean[] checkedItems = new boolean[maxControllers];
         String[] items = new String[maxControllers];
@@ -973,7 +979,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     @SuppressLint("SourceLockedOrientationActivity")
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-        XServerView view = getXServerView();
+        XServerRendererView view = getXServerView();
         
         switch (item.getItemId()) {
             case R.id.main_menu_screen:
@@ -1273,7 +1279,17 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     private void setupUI() {
         FrameLayout rootView = findViewById(R.id.FLXServerDisplay);
-        xServerView = new XServerView(this, xServer);
+        if (displayDriver.equalsIgnoreCase("vulkan")) {
+            VulkanXServerView.loadNativeLibrary();
+            VulkanXServerView vulkanView = new VulkanXServerView(this, xServer);
+            vulkanView.setFilterMode(textureFilter == 1 ? 0 : 1);
+            String presentMode = displayConfig.get("presentMode", "fifo");
+            vulkanView.setPresentMode(presentMode.equals("mailbox") ? 1 : 2);
+            xServerView = vulkanView;
+        }
+        else {
+            xServerView = new XServerView(this, xServer);
+        }
         xServerView.setCursorVisible(false);
 
         if (shortcut != null) {
@@ -1436,14 +1452,14 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 container.saveData();
             }
             
-            xServer.getXServerView().nativeReloadEffects();
+            if (xServer.getXServerView() instanceof XServerView) XServerView.nativeReloadEffects();
         });
         
         dialog.show();
     }
 
     private void showInputControlsDialog() {
-        final ContentDialog dialog = new ContentDialog(this, R.layout.input_controls_dialog);
+        final ContentDialog dialog = new ContentDialog(getDialogContext(), R.layout.input_controls_dialog);
         dialog.setTitle(R.string.input_controls);
         dialog.setIcon(R.drawable.icon_input_controls);
 
@@ -1469,7 +1485,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 profileItems.add(profile.getName());
             }
 
-            sProfile.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, profileItems));
+            sProfile.setAdapter(new ArrayAdapter<>(sProfile.getContext(), android.R.layout.simple_spinner_dropdown_item, profileItems));
             sProfile.setSelection(selectedPosition);
         };
         loadProfileSpinner.run();
@@ -1484,7 +1500,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         cbEnableHaptics.setChecked(preferences.getBoolean("touchscreen_haptics_enabled", false));
         
         final CheckBox cbDisableMouse = dialog.findViewById(R.id.CBDisableMouse);
-        cbDisableMouse.setChecked(xServer.isMouseDisabled());
+        cbDisableMouse.setChecked(!touchpadView.isMouseEnabled());
 
         final Runnable updateProfile = () -> {
             int position = sProfile.getSelectedItemPosition();
@@ -1518,7 +1534,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             editor.putBoolean("touchscreen_haptics_enabled", isHapticsEnabled);
             editor.apply();
             
-            xServer.setMouseDisabled(isMouseDisabled);
+            touchpadView.setMouseEnabled(!isMouseDisabled);
 
             if (isTimeoutEnabled) {
                 startTouchscreenTimeout(); // Start the timeout functionality if enabled
@@ -2041,7 +2057,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         return winHandler;
     }
 
-    public XServerView getXServerView() {
+    public XServerRendererView getXServerView() {
         return xServerView;
     }
 
