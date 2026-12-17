@@ -50,6 +50,10 @@
         <item>rgba8</item>
         <item>bgra8</item>
     </string-array>    
+    <string-array name="vulkan_present_mode_entries">
+        <item>fifo</item>
+        <item>mailbox</item>
+    </string-array>
     <string-array name="texture_filter_entries">
         <item>nearest</item>
         <item>linear</item>
