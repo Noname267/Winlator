@@ -25,6 +25,7 @@ public abstract class FEXCoreManager {
             int firstDashIndex = entryName.indexOf('-');
             itemList.add(entryName.substring(firstDashIndex + 1));
         }
+        itemList.sort((a, b) -> com.winlator.cmod.contents.ContentVersionOrder.compare("FEXCore", b, "FEXCore", a));
         spinner.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, itemList));
         AppUtils.setSpinnerSelectionFromValue(spinner, fexcoreVersion);
     }
