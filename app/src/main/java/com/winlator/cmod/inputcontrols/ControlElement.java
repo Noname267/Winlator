@@ -2,6 +2,7 @@ package com.winlator.cmod.inputcontrols;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PointF;
@@ -71,6 +72,7 @@ public class ControlElement {
     private Shape shape = Shape.CIRCLE;
     private Binding[] bindings = {Binding.NONE, Binding.NONE, Binding.NONE, Binding.NONE};
     private float scale = 1.0f;
+    private float opacity = 1.0f;
     private short x;
     private short y;
     private boolean selected = false;
@@ -189,6 +191,19 @@ public class ControlElement {
 
     public void setBinding(Binding binding) {
         Arrays.fill(bindings, binding);
+    }
+
+    public float getOpacity() {
+        return opacity;
+    }
+
+    public void setOpacity(float opacity) {
+        this.opacity = Math.max(0f, Math.min(1f, opacity));
+    }
+
+    private int applyOpacity(int color) {
+        float factor = inputControlsView.isEditMode() ? Math.max(0.6f, opacity) : opacity;
+        return ColorUtils.setAlphaComponent(color, (int)(Color.alpha(color) * factor));
     }
 
     public float getScale() {
@@ -348,9 +363,9 @@ public class ControlElement {
     public void draw(Canvas canvas) {
         int snappingSize = inputControlsView.getSnappingSize();
         Paint paint = inputControlsView.getPaint();
-        int primaryColor = inputControlsView.getPrimaryColor();
+        int primaryColor = applyOpacity(inputControlsView.getPrimaryColor());
 
-        paint.setColor(selected ? inputControlsView.getSecondaryColor() : primaryColor);
+        paint.setColor(selected ? applyOpacity(inputControlsView.getSecondaryColor()) : primaryColor);
         paint.setStyle(Paint.Style.STROKE);
         float strokeWidth = snappingSize * 0.25f;
         paint.setStrokeWidth(strokeWidth);
@@ -525,7 +540,7 @@ public class ControlElement {
 
                 short thumbRadius = (short) (snappingSize * 3.5f * scale); // Radius of the thumbstick
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(ColorUtils.setAlphaComponent(primaryColor, 50)); // Semi-transparent fill for thumbstick
+                paint.setColor(applyOpacity(ColorUtils.setAlphaComponent(inputControlsView.getPrimaryColor(), 50))); // Semi-transparent fill for thumbstick
                 canvas.drawCircle(thumbstickX, thumbstickY, thumbRadius, paint); // Draw thumbstick
 
                 // Draw the thumbstick border
@@ -573,6 +588,7 @@ public class ControlElement {
 
             elementJSONObject.put("bindings", bindingsJSONArray);
             elementJSONObject.put("scale", Float.valueOf(scale));
+            if (opacity != 1.0f) elementJSONObject.put("opacity", Float.valueOf(opacity));
             elementJSONObject.put("x", (float)x / inputControlsView.getMaxWidth());
             elementJSONObject.put("y", (float)y / inputControlsView.getMaxHeight());
             elementJSONObject.put("toggleSwitch", toggleSwitch);
