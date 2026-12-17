@@ -80,6 +80,61 @@ target_link_libraries(winlator
         vulkan
 )
 
+set(VULKAN_RENDERER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/winlator/renderer/vulkan)
+set(VULKAN_SHADER_OUT ${CMAKE_CURRENT_BINARY_DIR}/vulkan_shaders)
+file(MAKE_DIRECTORY ${VULKAN_SHADER_OUT})
+
+set(VULKAN_SHADERS
+    window.vert window.frag window_sgsr.frag window_fsr1.frag
+    window_lanczos.frag window_stretch.frag window_postfx.frag)
+
+foreach(VK_SHADER ${VULKAN_SHADERS})
+    string(REPLACE "." "_" VK_SHADER_NAME ${VK_SHADER})
+    add_custom_command(
+        OUTPUT ${VULKAN_SHADER_OUT}/${VK_SHADER_NAME}.inc
+        COMMAND ${GLSLC} -mfmt=c ${VULKAN_RENDERER_DIR}/${VK_SHADER}
+                -o ${VULKAN_SHADER_OUT}/${VK_SHADER_NAME}.inc
+        DEPENDS ${VULKAN_RENDERER_DIR}/${VK_SHADER}
+        VERBATIM)
+    list(APPEND VULKAN_SHADER_INCS ${VULKAN_SHADER_OUT}/${VK_SHADER_NAME}.inc)
+endforeach()
+
+add_custom_target(generate_vulkan_shaders DEPENDS ${VULKAN_SHADER_INCS})
+
+add_library(vulkan_renderer SHARED
+        winlator/renderer/vulkan/vulkan_jni.cpp
+        winlator/renderer/vulkan/VulkanRendererContext.cpp
+        winlator/renderer/vulkan/VulkanRendererFilters.cpp
+        winlator/renderer/vulkan/VulkanRendererPipelineOpt.cpp
+        winlator/renderer/vulkan/vk_dispatch.c
+        winlator/renderer/vulkan/view_transformation.cpp
+        winlator/renderer/vulkan/xform.cpp
+)
+
+add_dependencies(vulkan_renderer generate_vulkan_shaders)
+
+set_target_properties(vulkan_renderer PROPERTIES
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+target_include_directories(vulkan_renderer PRIVATE
+        ${VULKAN_RENDERER_DIR}
+        ${VULKAN_SHADER_OUT}
+)
+
+target_compile_options(vulkan_renderer PRIVATE -fvisibility=hidden)
+
+target_link_libraries(vulkan_renderer
+        log
+        android
+        vulkan
+        adrenotools
+        dl
+        atomic
+)
+
 # Add Fake Input library for controller emulation (loaded via LD_PRELOAD)
 add_library(fakeinput SHARED
         winlator/fakeinput.cpp
