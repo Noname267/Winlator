@@ -24,16 +24,24 @@ public class EGLConfigDialog extends ContentDialog {
        
         final Spinner sSurfaceFormat = findViewById(R.id.SSurfaceFormat);
         final Spinner sTextureFilter = findViewById(R.id.STextureFilter);
+        final boolean vulkan = driverName.equalsIgnoreCase("vulkan");
+        final Spinner sPresentMode = findViewById(R.id.SPresentMode);
+        if (vulkan) {
+            findViewById(R.id.TVPresentMode).setVisibility(View.VISIBLE);
+            sPresentMode.setVisibility(View.VISIBLE);
+        }
         
         String tag = anchor.getTag().toString();
         KeyValueSet config = parseConfig(anchor.getTag());
         
         AppUtils.setSpinnerSelectionFromIdentifier(sSurfaceFormat, config.get("surfaceFormat"));
         AppUtils.setSpinnerSelectionFromIdentifier(sTextureFilter, config.get("textureFilter"));
+        AppUtils.setSpinnerSelectionFromIdentifier(sPresentMode, config.get("presentMode", "fifo"));
         
         setOnConfirmCallback(() -> {
             config.put("surfaceFormat", sSurfaceFormat.getSelectedItem().toString());
             config.put("textureFilter", sTextureFilter.getSelectedItem().toString());
+            if (vulkan) config.put("presentMode", sPresentMode.getSelectedItem().toString());
             anchor.setTag(config.toString());
         });
     }
