@@ -150,6 +150,30 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
         });
         sbScale.setProgress((int)(element.getScale() * 100));
 
+        final TextView tvOpacity = view.findViewById(R.id.TVOpacity);
+        SeekBar sbOpacity = view.findViewById(R.id.SBOpacity);
+        sbOpacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                tvOpacity.setText(progress+"%");
+                if (fromUser) {
+                    progress = (int)Mathf.roundTo(progress, 5);
+                    seekBar.setProgress(progress);
+                    element.setOpacity(progress / 100.0f);
+                    profile.save();
+                    inputControlsView.invalidate();
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        sbOpacity.setProgress(Math.round(element.getOpacity() * 100));
+        tvOpacity.setText(sbOpacity.getProgress()+"%");
+
         CheckBox cbToggleSwitch = view.findViewById(R.id.CBToggleSwitch);
         cbToggleSwitch.setChecked(element.isToggleSwitch());
         cbToggleSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
