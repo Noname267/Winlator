@@ -1,10 +1,13 @@
 package com.winlator.cmod;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.LruCache;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,7 +43,11 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class FileManagerFragment extends Fragment {
@@ -61,6 +68,9 @@ public class FileManagerFragment extends Fragment {
     private TextView progressText;
     private TextView progressPercent;
     private boolean isOperationCancelled = false;
+    private final ExecutorService iconExecutor = Executors.newFixedThreadPool(2);
+    private final LruCache<String, Bitmap> iconCache = new LruCache<>(200);
+    private final Set<String> failedIcons = Collections.synchronizedSet(new HashSet<>());
 
     private interface ContainerAction {
         void onContainerSelected(Container container);
@@ -113,6 +123,12 @@ public class FileManagerFragment extends Fragment {
         loadDirectory(currentDir);
 
         return view;
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        iconExecutor.shutdownNow();
     }
 
     private void showDriveMenu() {
@@ -745,11 +761,6 @@ public class FileManagerFragment extends Fragment {
         PopupMenu popup = new PopupMenu(getContext(), anchor);
 
         if (isExecutable(file)) {
-            popup.getMenu().add("Run / Open").setOnMenuItemClickListener(item -> {
-                performContainerAction(file, container -> runFileDirectly(file, container));
-                return true;
-            });
-
             popup.getMenu().add("Create Shortcut").setOnMenuItemClickListener(item -> {
                 performContainerAction(file, container -> createShortcutDirectly(file, container));
                 return true;
@@ -826,23 +837,65 @@ public class FileManagerFragment extends Fragment {
         public void onBindViewHolder(ViewHolder holder, int position) {
             File file = files.get(position);
             holder.tvName.setText(file.getName());
+            holder.itemView.setTag(file.getAbsolutePath());
+            holder.ivIcon.setImageTintList(holder.defaultTint);
+            holder.btMenu.setVisibility(View.GONE);
+            holder.btMenu.setOnClickListener(null);
+            holder.itemView.setOnLongClickListener(v -> {
+                showFileOptions(file, holder.itemView);
+                return true;
+            });
             if (file.isDirectory()) {
                 holder.ivIcon.setImageResource(R.drawable.icon_open);
                 holder.tvDetails.setText("Folder");
-                holder.btMenu.setVisibility(View.VISIBLE);
-                holder.btMenu.setImageResource(android.R.drawable.ic_menu_more);
-                holder.btMenu.setOnClickListener(v -> showFileOptions(file, holder.btMenu));
                 holder.itemView.setOnClickListener(v -> loadDirectory(file));
             } else {
                 holder.tvDetails.setText(formatSize(file.length()));
                 boolean isExe = isExecutable(file);
-                if (isExe) holder.ivIcon.setImageResource(R.drawable.icon_wine);
-                else holder.ivIcon.setImageResource(android.R.drawable.ic_menu_agenda);
-                holder.btMenu.setVisibility(View.VISIBLE);
-                holder.btMenu.setImageResource(android.R.drawable.ic_menu_more);
-                holder.btMenu.setOnClickListener(v -> showFileOptions(file, holder.btMenu));
-                holder.itemView.setOnClickListener(v -> Toast.makeText(getContext(), file.getName(), Toast.LENGTH_SHORT).show());
+                if (isExe) {
+                    holder.ivIcon.setImageResource(R.drawable.icon_wine);
+                    loadExeIcon(file, holder);
+                } else {
+                    holder.ivIcon.setImageResource(android.R.drawable.ic_menu_agenda);
+                }
+                if (isExe) {
+                    holder.itemView.setOnClickListener(v -> performContainerAction(file, container -> runFileDirectly(file, container)));
+                } else {
+                    holder.itemView.setOnClickListener(v -> Toast.makeText(getContext(), file.getName(), Toast.LENGTH_SHORT).show());
+                }
             }
+        }
+
+        private void loadExeIcon(File file, ViewHolder holder) {
+            final String path = file.getAbsolutePath();
+            final String key = path + ":" + file.lastModified();
+            Bitmap cached = iconCache.get(key);
+            if (cached != null) {
+                holder.ivIcon.setImageTintList(null);
+                holder.ivIcon.setImageBitmap(cached);
+                return;
+            }
+            if (failedIcons.contains(key)) return;
+            iconExecutor.execute(() -> {
+                try {
+                    Bitmap raw = ExeIconExtractor.extractBitmap(file);
+                    if (raw == null) {
+                        failedIcons.add(key);
+                        return;
+                    }
+                    Bitmap scaled = Bitmap.createScaledBitmap(raw, 96, 96, true);
+                    if (scaled != raw) raw.recycle();
+                    iconCache.put(key, scaled);
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        if (path.equals(holder.itemView.getTag())) {
+                            holder.ivIcon.setImageTintList(null);
+                            holder.ivIcon.setImageBitmap(scaled);
+                        }
+                    });
+                } catch (Exception e) {
+                    failedIcons.add(key);
+                }
+            });
         }
 
         @Override
@@ -851,12 +904,14 @@ public class FileManagerFragment extends Fragment {
         class ViewHolder extends RecyclerView.ViewHolder {
             TextView tvName, tvDetails;
             ImageView ivIcon, btMenu;
+            ColorStateList defaultTint;
             ViewHolder(View v) {
                 super(v);
                 tvName = v.findViewById(R.id.TVFileName);
                 tvDetails = v.findViewById(R.id.TVFileDetails);
                 ivIcon = v.findViewById(R.id.IVIcon);
                 btMenu = v.findViewById(R.id.BTFileMenu);
+                defaultTint = ivIcon.getImageTintList();
             }
         }
     }
