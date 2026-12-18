@@ -116,15 +116,29 @@ public class ShortcutsFragment extends Fragment {
 
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inSampleSize = sampleSize;
+        Bitmap decoded;
         try (InputStream is = requireContext().getContentResolver().openInputStream(uri)) {
-            return BitmapFactory.decodeStream(is, null, options);
+            decoded = BitmapFactory.decodeStream(is, null, options);
         }
+        if (decoded == null) return null;
+        Bitmap fitted = fitWithin(decoded, maxSize);
+        if (fitted != decoded) decoded.recycle();
+        return fitted;
+    }
+
+    private Bitmap fitWithin(Bitmap source, int maxSize) {
+        int longest = Math.max(source.getWidth(), source.getHeight());
+        if (longest <= maxSize) return source;
+        float scale = maxSize / (float) longest;
+        int width = Math.max(1, Math.round(source.getWidth() * scale));
+        int height = Math.max(1, Math.round(source.getHeight() * scale));
+        return Bitmap.createScaledBitmap(source, width, height, true);
     }
 
     private void updateShortcutIcon(Uri sourceUri, Shortcut shortcut) {
         try {
             File destFile = new File(getImagesDir(), FileUtils.getBasename(shortcut.file.getPath()) + ".user.png");
-            Bitmap bitmap = decodeScaledBitmap(sourceUri, 512);
+            Bitmap bitmap = decodeScaledBitmap(sourceUri, 1024);
             if (bitmap == null) throw new IOException("Unsupported image");
 
             try (FileOutputStream os = new FileOutputStream(destFile)) {
@@ -477,6 +491,7 @@ public class ShortcutsFragment extends Fragment {
             Bitmap bmp = loadUserIcon(shortcut);
             if (bmp == null) bmp = shortcut.icon;
             if (bmp == null) bmp = BitmapFactory.decodeResource(getResources(), R.drawable.icon_wine);
+            bmp = fitWithin(bmp, 512);
             shortcutManager.requestPinShortcut(buildScreenShortCut(shortcut.name, shortcut.name, shortcut.container.id,
                     shortcut.file.getPath(), Icon.createWithBitmap(bmp), shortcut.getExtra("uuid")), null);
         }
