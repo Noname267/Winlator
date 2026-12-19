@@ -1,5 +1,6 @@
 package com.winlator.cmod.fexcore;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -142,7 +143,7 @@ public class FEXCoreEditPresetDialog extends ContentDialog {
                     if (readonly) editText.setAlpha(0.5f);
                 }
                 else {
-                    spinner.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+                    spinner.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
                     spinner.setVisibility(View.VISIBLE);
                     spinner.setEnabled(!readonly);
                     spinner.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, values));
@@ -161,11 +162,11 @@ public class FEXCoreEditPresetDialog extends ContentDialog {
         if (isDarkMode) {
             // Apply dark mode-specific attributes
             textView.setTextColor(Color.parseColor("#cccccc")); // Set text color to #cccccc
-            textView.setBackgroundResource(R.color.content_dialog_background_dark); // Set dark background color
+            textView.setBackgroundColor(ThemeManager.color(textView.getContext(), R.attr.wlSurface)); // Set dark background color
         } else {
             // Apply light mode-specific attributes (original FieldSetLabel)
             textView.setTextColor(Color.parseColor("#bdbdbd")); // Set text color to #bdbdbd
-            textView.setBackgroundResource(R.color.window_background_color); // Set light background color
+            textView.setBackgroundColor(ThemeManager.color(textView.getContext(), R.attr.wlSurface)); // Set light background color
         }
     }
 
