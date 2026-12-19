@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="wlPrimary" format="color|reference" />
+    <attr name="wlPrimaryDark" format="color|reference" />
+    <attr name="wlAccent" format="color|reference" />
+    <attr name="wlPrimaryAlt" format="color|reference" />
+    <attr name="wlPrimaryDarkAlt" format="color|reference" />
+    <attr name="wlAccentAlt" format="color|reference" />
+    <attr name="wlThemePrimary" format="color|reference" />
+    <attr name="wlThemePrimaryDark" format="color|reference" />
+    <attr name="wlThemeAccent" format="color|reference" />
+    <attr name="wlOnPrimary" format="color|reference" />
+    <attr name="wlBackground" format="color|reference" />
+    <attr name="wlSurface" format="color|reference" />
+    <attr name="wlField" format="color|reference" />
+    <attr name="wlFieldStroke" format="color|reference" />
+    <attr name="wlPanelFill" format="color|reference" />
+    <attr name="wlPanelStroke" format="color|reference" />
+    <attr name="wlButtonNeutral" format="color|reference" />
+    <attr name="wlButtonNeutralPressed" format="color|reference" />
+    <attr name="wlButtonPositive" format="color|reference" />
+    <attr name="wlButtonPositivePressed" format="color|reference" />
+    <attr name="wlHeader" format="color|reference" />
+    <attr name="wlTab" format="color|reference" />
+    <attr name="wlDivider" format="color|reference" />
+    <attr name="wlTrack" format="color|reference" />
+</resources>
