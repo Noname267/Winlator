@@ -1,5 +1,6 @@
 package com.winlator.cmod.widget;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
@@ -54,7 +55,7 @@ public class SeekBar extends AppCompatImageView {
         textColor = -0x8c8c8d; // Dark gray color
 
         colorPrimary = -0x282829; // Primary color
-        colorSecondary = ContextCompat.getColor(context, R.color.colorPrimary); // Color secondary
+        colorSecondary = ThemeManager.color(context, R.attr.wlPrimary); // Color secondary
 
         if (attrs != null) {
             TypedArray ta = context.obtainStyledAttributes(attrs, R.styleable.SeekBar, 0, 0);
