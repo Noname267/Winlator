@@ -1,5 +1,6 @@
 package com.winlator.cmod;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -165,7 +166,7 @@ public class InputControlsFragment extends Fragment {
 
         final Spinner sProfile = view.findViewById(R.id.SProfile);
 
-        sProfile.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        sProfile.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
 
         loadProfileSpinner(sProfile);
 
@@ -447,7 +448,7 @@ public class InputControlsFragment extends Fragment {
                 ((TextView)itemView.findViewById(R.id.TVSubtitle)).setText(controllerBindingCount+" "+bindingsText);
 
                 ImageView imageView = itemView.findViewById(R.id.ImageView);
-                int tintColor = controller.isConnected() ? ContextCompat.getColor(context, R.color.colorAccent) : 0xffe57373;
+                int tintColor = controller.isConnected() ? ThemeManager.color(context, R.attr.wlAccent) : 0xffe57373;
                 ImageViewCompat.setImageTintList(imageView, ColorStateList.valueOf(tintColor));
 
                 if (controllerBindingCount > 0) {

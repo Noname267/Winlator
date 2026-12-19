@@ -1,5 +1,6 @@
 package com.winlator.cmod;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -100,6 +101,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
 
 
+        ThemeManager.apply(this);
         setContentView(R.layout.main_activity);
 
         drawerLayout = findViewById(R.id.DrawerLayout);
@@ -254,9 +256,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         dialog.findViewById(R.id.LLBottomBar).setVisibility(View.GONE);
 
         if (isDarkMode) {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.content_dialog_background_dark);
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.wl_dialog_background);
         } else {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.content_dialog_background);
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.wl_dialog_background);
         }
 
         try {
