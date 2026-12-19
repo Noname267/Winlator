@@ -1,5 +1,6 @@
 package com.winlator.cmod;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -43,6 +44,7 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         AppUtils.hideSystemUI(this);
+        ThemeManager.apply(this);
         setContentView(R.layout.controls_editor_activity);
 
         inputControlsView = new InputControlsView(this);

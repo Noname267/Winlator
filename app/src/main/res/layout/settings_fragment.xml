@@ -234,6 +234,17 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Enable Dark Mode" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Color Profile" />
+                    <Spinner
+                        style="@style/ComboBox"
+                        android:id="@+id/SThemeProfile"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:spinnerMode="dialog" />
                 </LinearLayout>
                 <TextView
                     android:id="@+id/TVTheme"

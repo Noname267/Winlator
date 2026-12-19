@@ -1,5 +1,6 @@
 package com.winlator.cmod;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.app.AlertDialog;
@@ -137,6 +138,7 @@ public class BigPictureActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getSupportActionBar().hide();  // Hide the action bar for full-screen mode
+        ThemeManager.apply(this);
         setContentView(R.layout.big_picture_activity);
 
 //        // Set the background to ImageView for the tiled animation background

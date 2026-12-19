@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="3dp">
+    <shape android:shape="rectangle">
+        <solid android:color="?attr/wlField" />
+        <stroke android:width="2dp" android:color="?attr/wlAccent" />
+        <corners android:radius="6dp" />
+    </shape>
+</inset>

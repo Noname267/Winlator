@@ -18,7 +18,7 @@
         android:layout_gravity="center"
         android:gravity="right"
         android:id="@+id/LLContainer"
-        android:background="@drawable/preloader_background">
+        android:background="@drawable/wl_preloader_background">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -37,7 +37,7 @@
                     android:layout_height="wrap_content"
                     app:trackThickness="10dp"
                     app:trackColor="#bdbdbd"
-                    app:indicatorColor="@color/colorAccent"
+                    app:indicatorColor="?attr/wlAccent"
                     app:indicatorSize="64dp"
                     android:layout_gravity="center" />
 
@@ -54,7 +54,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="20dp"
-                android:textColor="@color/colorPrimaryDark"
+                android:textColor="?attr/wlPrimaryDark"
                 android:text="@string/downloading_file" />
         </LinearLayout>
 

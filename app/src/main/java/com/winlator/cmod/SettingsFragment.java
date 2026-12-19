@@ -1,5 +1,6 @@
 package com.winlator.cmod;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -20,6 +21,8 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -144,6 +147,23 @@ public class SettingsFragment extends Fragment {
             updateTheme(isChecked);
         });
 
+        final Spinner sThemeProfile = view.findViewById(R.id.SThemeProfile);
+        sThemeProfile.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, ThemeManager.getProfileNames()));
+        sThemeProfile.setSelection(ThemeManager.getSelectedIndex(context), false);
+        sThemeProfile.setPopupBackgroundResource(R.drawable.wl_dialog_background);
+        sThemeProfile.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View itemView, int position, long id) {
+                if (position != ThemeManager.getSelectedIndex(context)) {
+                    ThemeManager.setSelectedIndex(context, position);
+                    getActivity().recreate();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
         // Initialize Big Picture Mode Checkbox
         cbEnableBigPictureMode = view.findViewById(R.id.CBEnableBigPictureMode);
         cbEnableBigPictureMode.setChecked(preferences.getBoolean("enable_big_picture_mode", false));
@@ -204,7 +224,7 @@ public class SettingsFragment extends Fragment {
 
         final Spinner sMIDISoundFont = view.findViewById(R.id.SMIDISoundFont);
 
-        sMIDISoundFont.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        sMIDISoundFont.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
 
         final View btInstallSF = view.findViewById(R.id.BTInstallSF);
         final View btRemoveSF = view.findViewById(R.id.BTRemoveSF);
@@ -377,10 +397,10 @@ public class SettingsFragment extends Fragment {
     private void applyDynamicStyles(View view, boolean isDarkMode) {
 
         Spinner sBox64Preset = view.findViewById(R.id.SBox64Preset);
-        sBox64Preset.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        sBox64Preset.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
 
         Spinner sFEXCorePreset = view.findViewById(R.id.SFEXCorePreset);
-        sFEXCorePreset.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        sFEXCorePreset.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
     }
 
     private void applyDynamicStylesRecursively(View view) {
@@ -430,11 +450,11 @@ public class SettingsFragment extends Fragment {
         if (isDarkMode) {
             // Apply dark mode-specific attributes
             textView.setTextColor(Color.parseColor("#cccccc")); // Set text color to #cccccc
-            textView.setBackgroundResource(R.color.window_background_color_dark); // Set dark background color
+            textView.setBackgroundColor(ThemeManager.color(textView.getContext(), R.attr.wlBackground)); // Set dark background color
         } else {
             // Apply light mode-specific attributes (original FieldSetLabel)
             textView.setTextColor(Color.parseColor("#bdbdbd")); // Set text color to #bdbdbd
-            textView.setBackgroundResource(R.color.window_background_color); // Set light background color
+            textView.setBackgroundColor(ThemeManager.color(textView.getContext(), R.attr.wlBackground)); // Set light background color
         }
     }
 

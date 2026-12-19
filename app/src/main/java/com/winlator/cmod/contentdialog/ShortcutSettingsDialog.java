@@ -2,6 +2,7 @@ package com.winlator.cmod.contentdialog;
 
 
 
+import com.winlator.cmod.core.ThemeManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -604,19 +605,19 @@ public class ShortcutSettingsDialog extends ContentDialog {
         
 
         // Set dark or light mode background for spinners
-        sDisplayDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sGraphicsDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sDXWrapper.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sAudioDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sEmulatorSpinner.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sBox64Preset.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sControlsProfile.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sMIDISoundFont.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sBox64Version.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sFEXCorePreset.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sFEXCoreVersion.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sStartupSelection.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sBuiltinDecoder.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        sDisplayDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sGraphicsDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sDXWrapper.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sAudioDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sEmulatorSpinner.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sBox64Preset.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sControlsProfile.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sMIDISoundFont.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sBox64Version.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sFEXCorePreset.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sFEXCoreVersion.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sStartupSelection.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sBuiltinDecoder.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
 
 //        EditText etLC_ALL = view.findViewById(R.id.ETlcall);
         EditText etExecArgs = view.findViewById(R.id.ETExecArgs);
@@ -630,11 +631,11 @@ public class ShortcutSettingsDialog extends ContentDialog {
         if (isDarkMode) {
             // Apply dark mode-specific attributes
             textView.setTextColor(Color.parseColor("#cccccc")); // Set text color to #cccccc
-            textView.setBackgroundColor(Color.parseColor("#424242")); // Set dark background color
+            textView.setBackgroundColor(ThemeManager.color(textView.getContext(), R.attr.wlSurface)); // Set dark background color
         } else {
             // Apply light mode-specific attributes
             textView.setTextColor(Color.parseColor("#bdbdbd")); // Set text color to #bdbdbd
-            textView.setBackgroundResource(R.color.window_background_color); // Set light background color
+            textView.setBackgroundColor(ThemeManager.color(textView.getContext(), R.attr.wlSurface)); // Set light background color
         }
     }
 

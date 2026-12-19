@@ -1,5 +1,6 @@
 package com.winlator.cmod;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -272,6 +273,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ThemeManager.apply(this);
         AppUtils.hideSystemUI(this);
         AppUtils.keepScreenOn(this);
 
@@ -360,7 +362,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
         if (isDarkMode) {
             navigationView.setItemTextColor(ContextCompat.getColorStateList(this, R.color.white));
-            navigationView.setBackgroundResource(R.color.content_dialog_background_dark);
+            navigationView.setBackgroundColor(ThemeManager.color(navigationView.getContext(), R.attr.wlSurface));
         }
 
         boolean enableLogs = preferences.getBoolean("enable_wine_debug", false) || preferences.getBoolean("enable_box64_logs", false);
@@ -950,7 +952,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     private Context getDialogContext() {
-        return isDarkMode ? new android.view.ContextThemeWrapper(this, R.style.AppThemeFullscreen_Dark) : this;
+        if (!isDarkMode) return this;
+        android.view.ContextThemeWrapper wrapper = new android.view.ContextThemeWrapper(this, R.style.AppThemeFullscreen_Dark);
+        ThemeManager.apply(wrapper);
+        return wrapper;
     }
 
     private void showVibrationDialog() {
@@ -1426,8 +1431,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         final Spinner sEffects = dialog.findViewById(R.id.SEffects);
         final TextView tvEffects = dialog.findViewById(R.id.TVEffects);
         
-        dialog.getWindow().setBackgroundDrawableResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sEffects.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        dialog.getWindow().setBackgroundDrawableResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sEffects.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
         
         int textColor = ContextCompat.getColor(this, isDarkMode ? R.color.white : R.color.black);
         ViewGroup dialogViewGroup = (ViewGroup) dialog.getWindow().getDecorView().findViewById(android.R.id.content);
@@ -1465,8 +1470,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
         final Spinner sProfile = dialog.findViewById(R.id.SProfile);
 
-        dialog.getWindow().setBackgroundDrawableResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
-        sProfile.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        dialog.getWindow().setBackgroundDrawableResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
+        sProfile.setPopupBackgroundResource(isDarkMode ? R.drawable.wl_dialog_background : R.drawable.wl_dialog_background);
 
         // Set text color for all TextViews in the dialog to white or black based on dark mode
         int textColor = ContextCompat.getColor(this, isDarkMode ? R.color.white : R.color.black);

@@ -1,5 +1,6 @@
 package com.winlator.cmod;
 
+import com.winlator.cmod.core.ThemeManager;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
@@ -45,6 +46,7 @@ public class ExternalControllerBindingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ThemeManager.apply(this);
         setContentView(R.layout.external_controller_bindings_activity);
 
         Intent intent = getIntent();
@@ -262,7 +264,7 @@ public class ExternalControllerBindingsActivity extends AppCompatActivity {
     private void animateItemView(int position) {
         final ControllerBindingsAdapter.ViewHolder holder = (ControllerBindingsAdapter.ViewHolder)recyclerView.findViewHolderForAdapterPosition(position);
         if (holder != null) {
-            final int color = ContextCompat.getColor(this, R.color.colorAccent);
+            final int color = ThemeManager.color(this, R.attr.wlAccent);
             final ValueAnimator animator = ValueAnimator.ofFloat(0.4f, 0.0f);
             animator.setDuration(200);
             animator.setInterpolator(new AccelerateDecelerateInterpolator());

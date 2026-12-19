@@ -41,8 +41,8 @@ public class DownloadProgressDialog {
     private void applyTheme() {
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(activity);
         boolean isDarkMode = preferences.getBoolean("dark_mode", false);
-        dialog.findViewById(R.id.LLContainer).setBackgroundResource(isDarkMode ? R.drawable.preloader_background_dark : R.drawable.preloader_background);
-        ((TextView)dialog.findViewById(R.id.TextView)).setTextColor(isDarkMode ? Color.WHITE : activity.getResources().getColor(R.color.colorPrimaryDark));
+        dialog.findViewById(R.id.LLContainer).setBackgroundResource(isDarkMode ? R.drawable.wl_preloader_background : R.drawable.wl_preloader_background);
+        ((TextView)dialog.findViewById(R.id.TextView)).setTextColor(isDarkMode ? Color.WHITE : ThemeManager.color(activity, R.attr.wlPrimaryDark));
         ((TextView)dialog.findViewById(R.id.TVProgress)).setTextColor(isDarkMode ? Color.WHITE : Color.parseColor("#757575"));
         ((CircularProgressIndicator)dialog.findViewById(R.id.CircularProgressIndicator)).setTrackColor(Color.parseColor(isDarkMode ? "#616161" : "#bdbdbd"));
     }
