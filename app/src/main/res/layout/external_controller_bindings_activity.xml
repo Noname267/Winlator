@@ -10,9 +10,9 @@
         android:layout_width="match_parent"
         android:layout_height="?actionBarSize"
         android:id="@+id/Toolbar"
-        android:background="@color/colorPrimary"
+        android:background="?attr/wlPrimary"
         app:layout_scrollFlags="enterAlways|scroll"
-        app:titleTextColor="#ffffff"
+        app:titleTextColor="?attr/wlOnPrimary"
         app:titleTextAppearance="@style/TextAppearance.AppCompat.Medium" />
 
     <FrameLayout

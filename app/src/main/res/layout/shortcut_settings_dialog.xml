@@ -349,7 +349,7 @@
 
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/directx" />
             </FrameLayout>
 
@@ -364,7 +364,7 @@
 
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/general" />
             </FrameLayout>
             
@@ -381,7 +381,7 @@
 
                     <TextView
                         style="@style/FieldSetLabel"
-                        android:background="#ffffff"
+                        android:background="?attr/wlSurface"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/builtin_decoder" />
@@ -472,7 +472,7 @@
 
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/box64" />
             </FrameLayout>
             
@@ -506,7 +506,7 @@
                     
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/fexcore_config" />
                     
             </FrameLayout>
@@ -570,7 +570,7 @@
 
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/input_controls" />
             </FrameLayout>
 
@@ -639,7 +639,7 @@
 
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/game_controller" />
             </FrameLayout>
 
@@ -682,7 +682,7 @@
 
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/system" />
             </FrameLayout>
 
@@ -768,7 +768,7 @@
 
                 <TextView
                     style="@style/FieldSetLabel"
-                    android:background="#ffffff"
+                    android:background="?attr/wlSurface"
                     android:text="@string/vkbasalt" />
             </FrameLayout>
 
