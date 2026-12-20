@@ -26,6 +26,7 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.tabs.TabLayout;
 import com.winlator.cmod.ContainerDetailFragment;
 import com.winlator.cmod.R;
+import com.winlator.cmod.contents.WrapperManager;
 import com.winlator.cmod.ShortcutsFragment;
 import com.winlator.cmod.box64.Box64PresetManager;
 import com.winlator.cmod.container.Container;
@@ -166,6 +167,9 @@ public class ShortcutSettingsDialog extends ContentDialog {
 
         loadGraphicsDriverSpinner(sGraphicsDriver, sDXWrapper, vGraphicsDriverConfig, shortcut.getExtra("graphicsDriver", shortcut.container.getGraphicsDriver()),
             shortcut.getExtra("dxwrapper", shortcut.container.getDXWrapper()));
+
+        final Spinner sVkWrapper = findViewById(R.id.SVkWrapper);
+        ContainerDetailFragment.loadWrapperSpinner(sVkWrapper, shortcut.getExtra(WrapperManager.EXTRA_KEY, shortcut.container.getVkWrapper()));
 
         findViewById(R.id.BTHelpDXWrapper).setOnClickListener((v) -> AppUtils.showHelpBox(context, v, R.string.dxwrapper_help_content));
 
@@ -426,6 +430,7 @@ public class ShortcutSettingsDialog extends ContentDialog {
             boolean nameChanged = !shortcut.name.equals(name) && !name.isEmpty();
 
             String graphicsDriver = StringUtils.parseIdentifier(sGraphicsDriver.getSelectedItem());
+            String vkWrapper = new WrapperManager(context).identifierForLabel(String.valueOf(sVkWrapper.getSelectedItem()));
             String displayDriver = StringUtils.parseIdentifier(sDisplayDriver.getSelectedItem());
             String graphicsDriverConfig = vGraphicsDriverConfig.getTag().toString();
             String dxwrapper = StringUtils.parseIdentifier(sDXWrapper.getSelectedItem());
@@ -461,6 +466,7 @@ public class ShortcutSettingsDialog extends ContentDialog {
                 shortcut.putExtra("eglConfig", vDisplayDriverConfig.getTag().toString());
 
             shortcut.putExtra("graphicsDriver", graphicsDriver);
+            shortcut.putExtra(WrapperManager.EXTRA_KEY, vkWrapper);
             shortcut.putExtra("graphicsDriverConfig", graphicsDriverConfig);
             shortcut.putExtra("dxwrapper", dxwrapper);
             shortcut.putExtra("dxwrapperConfig", dxwrapperConfig);
@@ -590,6 +596,7 @@ public class ShortcutSettingsDialog extends ContentDialog {
         // Update Spinners
         Spinner sDisplayDriver = view.findViewById(R.id.SDisplayDriver);
         Spinner sGraphicsDriver = view.findViewById(R.id.SGraphicsDriver);
+        Spinner sVkWrapper = view.findViewById(R.id.SVkWrapper);
         Spinner sDXWrapper = view.findViewById(R.id.SDXWrapper);
         Spinner sAudioDriver = view.findViewById(R.id.SAudioDriver);
         Spinner sEmulatorSpinner = view.findViewById(R.id.SEmulator);
@@ -606,6 +613,7 @@ public class ShortcutSettingsDialog extends ContentDialog {
         // Set dark or light mode background for spinners
         sDisplayDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
         sGraphicsDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+        sVkWrapper.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
         sDXWrapper.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
         sAudioDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
         sEmulatorSpinner.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
