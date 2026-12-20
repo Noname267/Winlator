@@ -248,8 +248,9 @@ public class ShortcutsFragment extends Fragment {
 
     private void updateLayoutManager() {
         if (isGridView) {
-            boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-            recyclerView.setLayoutManager(new GridLayoutManager(getContext(), isLandscape ? 3 : 2));
+            int widthDp = getResources().getConfiguration().screenWidthDp;
+            int spanCount = Math.max(2, widthDp / 150);
+            recyclerView.setLayoutManager(new GridLayoutManager(getContext(), spanCount));
             if (dividerItemDecoration != null) {
                 recyclerView.removeItemDecoration(dividerItemDecoration);
                 dividerItemDecoration = null;
