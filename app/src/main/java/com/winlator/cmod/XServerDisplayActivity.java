@@ -1374,6 +1374,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             String simTouchScreen = shortcut.getExtra("simTouchScreen");
             touchpadView.setSimTouchScreen(simTouchScreen.equals("1"));
+
+            touchpadView.setMouseEnabled(!shortcut.getExtra("disableMouse").equals("1"));
         }
 
         AppUtils.observeSoftKeyboardVisibility(drawerLayout, xServerView::setScreenOffsetYRelativeToCursor);
