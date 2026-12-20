@@ -1,22 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/PreloaderRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
     android:clickable="false"
     android:focusable="false">
 
+    <ImageView
+        android:id="@+id/LaunchArtwork"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:contentDescription="@null" />
+
+    <View
+        android:id="@+id/LaunchScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/loading_art_scrim"
+        android:visibility="gone" />
+
     <LinearLayout
+        android:id="@+id/LaunchInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingBottom="22dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/LaunchTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#FFFFFFFF"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/LaunchStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:textColor="#D9FFFFFF"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/LaunchProgress"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_gravity="bottom"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:indicatorColor="#FFFFFFFF"
+        app:trackColor="#35FFFFFF"
+        app:trackThickness="4dp" />
+
+    <LinearLayout
+        android:id="@+id/LLContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="center"
         android:orientation="horizontal"
         android:paddingTop="22dp"
         android:paddingBottom="22dp"
         android:paddingLeft="32dp"
         android:paddingRight="32dp"
         android:gravity="center_vertical"
-        android:layout_gravity="center"
-        android:id="@+id/LLContainer"
         android:background="@drawable/preloader_background">
 
         <ProgressBar
