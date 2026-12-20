@@ -65,6 +65,7 @@ import com.winlator.cmod.contentdialog.WineD3DConfigDialog;
 import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.contents.AdrenotoolsManager;
+import com.winlator.cmod.contents.WrapperManager;
 import com.winlator.cmod.core.AppUtils;
 import com.winlator.cmod.core.DefaultVersion;
 import com.winlator.cmod.core.EnvVars;
@@ -152,6 +153,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     private Shortcut shortcut;
     private String displayDriver = Container.DEFAULT_DISPLAY_DRIVER;
     private String graphicsDriver = Container.DEFAULT_GRAPHICS_DRIVER;
+    private String vkWrapper = WrapperManager.DEFAULT_WRAPPER;
     private HashMap<String, String> graphicsDriverConfig;
     private String audioDriver = Container.DEFAULT_AUDIO_DRIVER;
     private String emulator = Container.DEFAULT_EMULATOR;
@@ -485,6 +487,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         
         String screenConfig = container.getScreenConfig();
         graphicsDriver = container.getGraphicsDriver();
+        vkWrapper = container.getVkWrapper();
         String graphicsDriverConfig = container.getGraphicsDriverConfig();
         audioDriver = container.getAudioDriver();
         String audioConfig = container.getAudioConfig();
@@ -509,6 +512,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             
             screenConfig = shortcut.getExtra("screenConfig", container.getScreenConfig());
             graphicsDriver = shortcut.getExtra("graphicsDriver", container.getGraphicsDriver());
+            vkWrapper = shortcut.getExtra(WrapperManager.EXTRA_KEY, container.getVkWrapper());
             graphicsDriverConfig = shortcut.getExtra("graphicsDriverConfig", container.getGraphicsDriverConfig());
             audioDriver = shortcut.getExtra("audioDriver", container.getAudioDriver());
             audioConfig = shortcut.getExtra("audioConfig", container.getAudioConfig());
@@ -1662,6 +1666,30 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         inputControlsView.invalidate();
     }
 
+    private void installSelectedWrapper(File rootDir, File marker) {
+        WrapperManager wrapperManager = new WrapperManager(this);
+        String target = wrapperManager.resolve(vkWrapper);
+        String active = marker.isFile() ? FileUtils.readString(marker) : null;
+        active = active != null ? active.trim() : "";
+        if (active.isEmpty()) active = WrapperManager.DEFAULT_WRAPPER;
+        if (target.equals(active)) return;
+
+        boolean success = true;
+        if (!WrapperManager.DEFAULT_WRAPPER.equals(active) || WrapperManager.DEFAULT_WRAPPER.equals(target)) {
+            success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/wrapper.tzst", rootDir);
+        }
+        if (success && !WrapperManager.DEFAULT_WRAPPER.equals(target)) {
+            success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, wrapperManager.fileFor(target), rootDir);
+        }
+        if (success) {
+            FileUtils.writeString(marker, target);
+            Log.d("GraphicsDriverExtraction", "Active wrapper: " + target);
+        }
+        else {
+            Log.w("GraphicsDriverExtraction", "Failed to install wrapper: " + target);
+        }
+    }
+
     private void extractGraphicsDriverFiles() {
         String adrenoToolsDriverId = graphicsDriverConfig.get("version");
 
@@ -1688,12 +1716,17 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         envVars.put("VK_ICD_FILENAMES", imageFs.getShareDir() + "/vulkan/icd.d/wrapper_icd.aarch64.json");
         envVars.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");
 
+        File activeWrapperMarker = new File(rootDir, "usr/lib/.winlator-active-wrapper");
+
         if (firstTimeBoot) {
             Log.d("XServerDisplayActivity", "First time container boot, re-extracting libs");
             TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/wrapper" + ".tzst", rootDir);
             TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "layers" + ".tzst", rootDir);
             TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/extra_libs" + ".tzst", rootDir);
+            FileUtils.writeString(activeWrapperMarker, WrapperManager.DEFAULT_WRAPPER);
         }
+
+        installSelectedWrapper(rootDir, activeWrapperMarker);
 
         if (adrenoToolsDriverId != "System") {
             AdrenotoolsManager adrenotoolsManager = new AdrenotoolsManager(this);

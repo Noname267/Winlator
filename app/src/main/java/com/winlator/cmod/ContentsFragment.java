@@ -2,11 +2,14 @@ package com.winlator.cmod;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,6 +40,7 @@ import com.winlator.cmod.contentdialog.ContentUntrustedDialog;
 import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.contents.Downloader;
+import com.winlator.cmod.contents.WrapperManager;
 import com.winlator.cmod.core.AppUtils;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.PreloaderDialog;
@@ -53,6 +57,7 @@ public class ContentsFragment extends Fragment {
     SharedPreferences sp;
     private ContentProfile.ContentType currentContentType = ContentProfile.ContentType.CONTENT_TYPE_WINE;
     private Spinner sContentType;
+    private boolean wrapperMode = false;
 
     private boolean isDarkMode;
 
@@ -108,7 +113,9 @@ public class ContentsFragment extends Fragment {
         sContentType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                currentContentType = ContentProfile.ContentType.values()[position];
+                ContentProfile.ContentType[] types = ContentProfile.ContentType.values();
+                wrapperMode = position >= types.length;
+                if (!wrapperMode) currentContentType = types[position];
                 loadContentList();
             }
 
@@ -122,6 +129,15 @@ public class ContentsFragment extends Fragment {
 
         View btInstallContent = layout.findViewById(R.id.BTInstallContent);
         btInstallContent.setOnClickListener(v -> {
+            if (wrapperMode) {
+                ContentDialog.confirm(getContext(), getString(R.string.pls_make_sure_content_trustworthy), () -> {
+                    Intent wrapperIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    wrapperIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                    wrapperIntent.setType("*/*");
+                    getActivity().startActivityFromFragment(this, wrapperIntent, MainActivity.OPEN_FILE_REQUEST_CODE);
+                });
+                return;
+            }
             ContentDialog.confirm(getContext(), getString(R.string.do_you_want_to_install_content) + " " + getString(R.string.pls_make_sure_content_trustworthy) + " "
                     + getString(R.string.content_suffix_is_wcp_packed_xz_zst) + '\n' + getString(R.string.get_more_contents_form_github), () -> {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -143,6 +159,7 @@ public class ContentsFragment extends Fragment {
         List<String> typeList = new ArrayList<>();
         for (ContentProfile.ContentType type : ContentProfile.ContentType.values())
             typeList.add(type.toString());
+        typeList.add(getString(R.string.vulkan_wrapper));
         spinner.setAdapter(new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_dropdown_item, typeList));
 
         // Set the popup background based on the theme
@@ -151,7 +168,9 @@ public class ContentsFragment extends Fragment {
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                currentContentType = ContentProfile.ContentType.values()[position];
+                ContentProfile.ContentType[] types = ContentProfile.ContentType.values();
+                wrapperMode = position >= types.length;
+                if (!wrapperMode) currentContentType = types[position];
                 updateContentsListView();
             }
 
@@ -163,6 +182,7 @@ public class ContentsFragment extends Fragment {
     }
 
     private void updateContentsListView() {
+        if (wrapperMode) return;
         List<ContentProfile> profiles = manager.getProfiles(currentContentType);
         if (profiles.isEmpty()) {
             recyclerView.setVisibility(View.GONE);
@@ -173,6 +193,10 @@ public class ContentsFragment extends Fragment {
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         if (requestCode == MainActivity.OPEN_FILE_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
+            if (wrapperMode) {
+                if (data != null && data.getData() != null) importWrapperPackage(data.getData());
+                return;
+            }
             PreloaderDialog preloaderDialog = new PreloaderDialog(getActivity());
             preloaderDialog.showOnUiThread(R.string.installing_content);
             try {
@@ -238,6 +262,10 @@ public class ContentsFragment extends Fragment {
     }
 
     private void loadContentList() {
+        if (wrapperMode) {
+            loadWrapperList();
+            return;
+        }
         List<ContentProfile> profiles = manager.getProfiles(currentContentType);
         if (profiles.isEmpty()) {
             emptyText.setVisibility(View.VISIBLE);
@@ -253,6 +281,128 @@ public class ContentsFragment extends Fragment {
                 return version != 0 ? version : Integer.compare(right.verCode, left.verCode);
             });
             recyclerView.setAdapter(new ContentItemAdapter(sortedProfiles));
+        }
+    }
+
+    private String wrapperDisplayName(Uri uri) {
+        String name = null;
+        try (Cursor cursor = getContext().getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (column >= 0) name = cursor.getString(column);
+            }
+        } catch (Exception ignored) {}
+        if (name == null || name.trim().isEmpty()) name = uri.getLastPathSegment();
+        return name == null ? "" : name;
+    }
+
+    private void importWrapperPackage(Uri uri) {
+        PreloaderDialog preloaderDialog = new PreloaderDialog(getActivity());
+        preloaderDialog.showOnUiThread(R.string.installing_content);
+        final String displayName = wrapperDisplayName(uri);
+        final Context appContext = getContext().getApplicationContext();
+        Executors.newSingleThreadExecutor().execute(() -> {
+            String imported = new WrapperManager(appContext).importWrapper(uri, displayName);
+            Activity activity = getActivity();
+            if (activity == null) return;
+            activity.runOnUiThread(() -> {
+                preloaderDialog.closeOnUiThread();
+                if (imported == null) {
+                    ContentDialog.alert(activity, "Unable to import the wrapper. Choose a valid wrapper .tzst package.", null);
+                } else {
+                    ContentDialog.alert(activity, R.string.content_installed_success, null);
+                    if (wrapperMode) loadContentList();
+                }
+            });
+        });
+    }
+
+    private void loadWrapperList() {
+        List<WrapperManager.Imported> imported = new WrapperManager(getContext()).enumerateImported();
+        if (imported.isEmpty()) {
+            emptyText.setVisibility(View.VISIBLE);
+            recyclerView.setVisibility(View.GONE);
+        } else {
+            emptyText.setVisibility(View.GONE);
+            recyclerView.setVisibility(View.VISIBLE);
+            recyclerView.setAdapter(new WrapperItemAdapter(imported));
+        }
+    }
+
+    private class WrapperItemAdapter extends RecyclerView.Adapter<WrapperItemAdapter.ViewHolder> {
+        private final List<WrapperManager.Imported> data;
+
+        private class ViewHolder extends RecyclerView.ViewHolder {
+            private final ImageView ivIcon;
+            private final TextView tvName;
+            private final TextView tvInfo;
+            private final ImageButton ibMenu;
+            private final ImageButton ibDownload;
+            private final ProgressBar progressBar;
+
+            ViewHolder(@NonNull View view) {
+                super(view);
+                ivIcon = view.findViewById(R.id.IVIcon);
+                tvName = view.findViewById(R.id.TVVersionName);
+                tvInfo = view.findViewById(R.id.TVVersionCode);
+                ibMenu = view.findViewById(R.id.BTMenu);
+                ibDownload = view.findViewById(R.id.BTDownload);
+                progressBar = view.findViewById(R.id.Progress);
+            }
+        }
+
+        WrapperItemAdapter(List<WrapperManager.Imported> data) {
+            this.data = data;
+        }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.content_list_item, parent, false));
+        }
+
+        @Override
+        public void onViewRecycled(@NonNull ViewHolder holder) {
+            holder.ibMenu.setOnClickListener(null);
+            super.onViewRecycled(holder);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            final WrapperManager.Imported item = data.get(position);
+            final WrapperManager wrapperManager = new WrapperManager(getContext());
+            final boolean inUse = wrapperManager.isInUse(item.identifier);
+
+            holder.ivIcon.setBackground(getContext().getDrawable(R.drawable.icon_settings));
+            holder.tvName.setText(item.label);
+            holder.tvInfo.setText(inUse ? "In use" : getString(R.string.vulkan_wrapper));
+            holder.ibDownload.setVisibility(View.GONE);
+            holder.progressBar.setVisibility(View.GONE);
+            holder.ibMenu.setVisibility(View.VISIBLE);
+            holder.ibMenu.setOnClickListener(v -> {
+                PopupMenu menu = new PopupMenu(getContext(), holder.ibMenu);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) menu.setForceShowIcon(true);
+                menu.inflate(R.menu.content_popup_menu);
+                menu.getMenu().removeItem(R.id.content_info);
+                menu.setOnMenuItemClickListener(menuItem -> {
+                    if (menuItem.getItemId() == R.id.remove_content) {
+                        String message = wrapperManager.isInUse(item.identifier)
+                                ? "This wrapper is used by a container or shortcut. They will switch back to the default wrapper. Remove it?"
+                                : getString(R.string.do_you_want_to_remove_this_content);
+                        ContentDialog.confirm(getContext(), message, () -> {
+                            wrapperManager.deleteImported(item.identifier);
+                            loadContentList();
+                        });
+                    }
+                    return true;
+                });
+                menu.show();
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return data.size();
         }
     }
 
