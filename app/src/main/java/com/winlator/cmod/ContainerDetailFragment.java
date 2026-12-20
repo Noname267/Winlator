@@ -44,6 +44,7 @@ import com.winlator.cmod.contentdialog.DXVKConfigDialog;
 import com.winlator.cmod.contentdialog.DisplayXConfigDialog;
 import com.winlator.cmod.contentdialog.EGLConfigDialog;
 import com.winlator.cmod.contentdialog.GraphicsDriverConfigDialog;
+import com.winlator.cmod.contents.WrapperManager;
 import com.winlator.cmod.contentdialog.ShortcutSettingsDialog;
 import com.winlator.cmod.contentdialog.WineD3DConfigDialog;
 import com.winlator.cmod.contents.ContentProfile;
@@ -160,6 +161,9 @@ public class ContainerDetailFragment extends Fragment {
 
         Spinner sGraphicsDriver = view.findViewById(R.id.SGraphicsDriver);
         sGraphicsDriver.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+
+        Spinner sVkWrapper = view.findViewById(R.id.SVkWrapper);
+        sVkWrapper.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
 
         Spinner sDXWrapper = view.findViewById(R.id.SDXWrapper);
         sDXWrapper.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
@@ -381,6 +385,9 @@ public class ContainerDetailFragment extends Fragment {
                 isEditMode() ? container.getGraphicsDriver() : Container.DEFAULT_GRAPHICS_DRIVER,
                 isEditMode() ? container.getDXWrapper() : Container.DEFAULT_DXWRAPPER);
 
+        final Spinner sVkWrapper = view.findViewById(R.id.SVkWrapper);
+        loadWrapperSpinner(sVkWrapper, isEditMode() ? container.getVkWrapper() : WrapperManager.DEFAULT_WRAPPER);
+
         view.findViewById(R.id.BTHelpDXWrapper).setOnClickListener((v) -> AppUtils.showHelpBox(context, v, R.string.dxwrapper_help_content));
 
         Spinner sAudioDriver = view.findViewById(R.id.SAudioDriver);
@@ -555,6 +562,7 @@ public class ContainerDetailFragment extends Fragment {
                 String dispDriver = StringUtils.parseIdentifier(sDisplayDriver.getSelectedItem());
                 String displayConfig = vDisplayDriverConfig.getTag().toString();
                 String graphicsDriver = StringUtils.parseIdentifier(sGraphicsDriver.getSelectedItem());
+                String vkWrapper = new WrapperManager(sVkWrapper.getContext()).identifierForLabel(String.valueOf(sVkWrapper.getSelectedItem()));
                 String graphicsDriverConfig = vGraphicsDriverConfig.getTag().toString();
                 HashMap<String, String> config = GraphicsDriverConfigDialog.parseGraphicsDriverConfig(graphicsDriverConfig);
                 if (config.get("version").isEmpty()) {
@@ -605,6 +613,7 @@ public class ContainerDetailFragment extends Fragment {
                         container.setEGLConfig(displayConfig);
                                  
                     container.setGraphicsDriver(graphicsDriver);
+                    container.setVkWrapper(vkWrapper);
                     container.setGraphicsDriverConfig(graphicsDriverConfig);
                     container.setDXWrapper(dxwrapper);
                     container.setDXWrapperConfig(dxwrapperConfig);
@@ -646,6 +655,7 @@ public class ContainerDetailFragment extends Fragment {
                         data.put("eglConfig", displayConfig);
                         
                     data.put("graphicsDriver", graphicsDriver);
+                    data.put("vkWrapper", vkWrapper);
                     data.put("graphicsDriverConfig", graphicsDriverConfig);
                     data.put("dxwrapper", dxwrapper);
                     data.put("dxwrapperConfig", dxwrapperConfig);
@@ -1168,6 +1178,14 @@ public class ContainerDetailFragment extends Fragment {
             }
         }
         spinner.setSelection(isEditMode() && (index != 0) ? index : defaultValue);
+    }
+
+    public static void loadWrapperSpinner(Spinner spinner, String selectedIdentifier) {
+        WrapperManager wrapperManager = new WrapperManager(spinner.getContext());
+        List<String> labels = wrapperManager.labels();
+        spinner.setAdapter(new ArrayAdapter<>(spinner.getContext(), android.R.layout.simple_spinner_dropdown_item, labels));
+        int index = labels.indexOf(wrapperManager.labelFor(wrapperManager.resolve(selectedIdentifier)));
+        spinner.setSelection(Math.max(index, 0));
     }
 
     public static void updateGraphicsDriverSpinner(Context context, Spinner spinner) {

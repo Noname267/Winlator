@@ -53,6 +53,7 @@ public class Container {
     private String envVars = DEFAULT_ENV_VARS;
     private String graphicsDriver = DEFAULT_GRAPHICS_DRIVER;
     private String graphicsDriverConfig = DEFAULT_GRAPHICSDRIVERCONFIG;
+    private String vkWrapper = "default";
     private String dxwrapper = DEFAULT_DXWRAPPER;
     private String dxwrapperConfig = "";
     private String wincomponents = DEFAULT_WINCOMPONENTS;
@@ -136,6 +137,14 @@ public class Container {
     public String getGraphicsDriverConfig() { return this.graphicsDriverConfig; }
 
     public void setGraphicsDriverConfig(String graphicsDriverConfig) { this.graphicsDriverConfig = graphicsDriverConfig; }
+
+    public String getVkWrapper() {
+        return vkWrapper;
+    }
+
+    public void setVkWrapper(String vkWrapper) {
+        this.vkWrapper = vkWrapper != null && !vkWrapper.isEmpty() ? vkWrapper : "default";
+    }
 
     public String getDXWrapper() {
         return dxwrapper;
@@ -453,6 +462,7 @@ public class Container {
             data.put("displayDriver", displayDriver);
             data.put("graphicsDriver", graphicsDriver);
             data.put("graphicsDriverConfig", graphicsDriverConfig);
+            data.put("vkWrapper", vkWrapper);
             data.put("emulator", emulator);
             data.put("dxwrapper", dxwrapper);
             if (!dxwrapperConfig.isEmpty()) data.put("dxwrapperConfig", dxwrapperConfig);
@@ -488,6 +498,7 @@ public class Container {
     public void loadData(JSONObject data) throws JSONException {
         wineVersion = WineInfo.MAIN_WINE_VERSION.identifier();
         dxwrapperConfig = "";
+        vkWrapper = "default";
 
         for (Iterator<String> it = data.keys(); it.hasNext(); ) {
             String key = it.next();
@@ -524,6 +535,9 @@ public class Container {
                     break;
                 case "graphicsDriverConfig" :
                     setGraphicsDriverConfig(data.getString(key));
+                    break;
+                case "vkWrapper" :
+                    setVkWrapper(data.getString(key));
                     break;
                 case "emulator":
                     setEmulator(data.getString(key));
