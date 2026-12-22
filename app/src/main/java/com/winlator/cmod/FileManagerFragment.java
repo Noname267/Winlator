@@ -761,7 +761,11 @@ public class FileManagerFragment extends Fragment {
         PopupMenu popup = new PopupMenu(getContext(), anchor);
 
         if (isExecutable(file)) {
-            popup.getMenu().add("Create Shortcut").setOnMenuItemClickListener(item -> {
+            popup.getMenu().add("Run / Open").setOnMenuItemClickListener(item -> {
+                performContainerAction(file, container -> runFileDirectly(file, container));
+                return true;
+            });
+            popup.getMenu().add("Add this game").setOnMenuItemClickListener(item -> {
                 performContainerAction(file, container -> createShortcutDirectly(file, container));
                 return true;
             });
@@ -858,11 +862,7 @@ public class FileManagerFragment extends Fragment {
                 } else {
                     holder.ivIcon.setImageResource(android.R.drawable.ic_menu_agenda);
                 }
-                if (isExe) {
-                    holder.itemView.setOnClickListener(v -> performContainerAction(file, container -> runFileDirectly(file, container)));
-                } else {
-                    holder.itemView.setOnClickListener(v -> Toast.makeText(getContext(), file.getName(), Toast.LENGTH_SHORT).show());
-                }
+                holder.itemView.setOnClickListener(v -> showFileOptions(file, holder.itemView));
             }
         }
 
