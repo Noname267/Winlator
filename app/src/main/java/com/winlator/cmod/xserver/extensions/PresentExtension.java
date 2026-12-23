@@ -27,6 +27,10 @@ import com.winlator.cmod.xserver.events.PresentCompleteNotify;
 import com.winlator.cmod.xserver.events.PresentIdleNotify;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 
 public class PresentExtension implements Extension, XResourceManager.OnResourceLifecycleListener {
     public static final byte MAJOR_OPCODE = -103;
@@ -36,6 +40,9 @@ public class PresentExtension implements Extension, XResourceManager.OnResourceL
     private final SparseArray<Event> events = new SparseArray<>();
     private SyncExtension syncExtension;
     private XServer xServer;
+    private final Object limiterLock = new Object();
+    private HashMap<Integer, Long> limiterDeadlines;
+    private ScheduledThreadPoolExecutor limiterExecutor;
 
     private static abstract class ClientOpcodes {
         private static final byte QUERY_VERSION = 0;
@@ -99,6 +106,36 @@ public class PresentExtension implements Extension, XResourceManager.OnResourceL
         }
     }
 
+    private void scheduleIdleNotify(Window window, Pixmap pixmap, int serial,
+                                    int idleFence, int targetFps) {
+        final long frameDurationNs = 1_000_000_000L / targetFps;
+        final long now = System.nanoTime();
+        final long deadline;
+        final ScheduledThreadPoolExecutor executor;
+
+        synchronized (limiterLock) {
+            if (limiterDeadlines == null) limiterDeadlines = new HashMap<>();
+            Long previous = limiterDeadlines.get(window.id);
+            deadline = previous == null || previous < now
+                    ? now + frameDurationNs : previous + frameDurationNs;
+            limiterDeadlines.put(window.id, deadline);
+
+            if (limiterExecutor == null) {
+                ThreadFactory factory = runnable -> {
+                    Thread thread = new Thread(runnable, "PresentFpsLimiter");
+                    thread.setDaemon(true);
+                    return thread;
+                };
+                limiterExecutor = new ScheduledThreadPoolExecutor(1, factory);
+                limiterExecutor.setRemoveOnCancelPolicy(true);
+            }
+            executor = limiterExecutor;
+        }
+
+        executor.schedule(() -> sendIdleNotify(window, pixmap, serial, idleFence),
+                Math.max(0L, deadline - now), TimeUnit.NANOSECONDS);
+    }
+
     private static void queryVersion(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
         inputStream.skip(8);
 
@@ -130,12 +167,26 @@ public class PresentExtension implements Extension, XResourceManager.OnResourceL
         final Pixmap pixmap = client.xServer.pixmapManager.getPixmap(pixmapId);
         if (pixmap == null) throw new BadPixmap(pixmapId);
 
+        int targetFps = client.xServer.getXServerView() != null
+                ? client.xServer.getXServerView().getFpsLimit() : 0;
+        if (targetFps > 1000) targetFps = 1000;
+
+        if (targetFps <= 0) {
+            long ust = System.nanoTime() / 1000;
+            long msc = ust / FAKE_INTERVAL;
+
+            pixmap.drawable.updateDirect();
+            sendIdleNotify(window, pixmap, serial, idleFence);
+            sendCompleteNotify(window, serial, Kind.PIXMAP, Mode.COPY, ust, msc);
+            return;
+        }
+
         long ust = System.nanoTime() / 1000;
-        long msc = ust / FAKE_INTERVAL;
-        
+        long msc = ust / (1_000_000L / targetFps);
+
         pixmap.drawable.updateDirect();
-        sendIdleNotify(window, pixmap, serial, idleFence);
         sendCompleteNotify(window, serial, Kind.PIXMAP, Mode.COPY, ust, msc);
+        scheduleIdleNotify(window, pixmap, serial, idleFence, targetFps);
     }
 
     private void selectInput(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {

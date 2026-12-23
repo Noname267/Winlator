@@ -8,10 +8,19 @@ import com.winlator.cmod.xserver.XServer;
 
 public abstract class XServerRendererView extends SurfaceView {
     protected final XServer xServer;
+    private volatile int fpsLimit = 0;
 
     protected XServerRendererView(Context context, XServer xServer) {
         super(context);
         this.xServer = xServer;
+    }
+
+    public void setFpsLimit(int fps) {
+        fpsLimit = Math.max(0, Math.min(1000, fps));
+    }
+
+    public int getFpsLimit() {
+        return fpsLimit;
     }
 
     public abstract void onPause();

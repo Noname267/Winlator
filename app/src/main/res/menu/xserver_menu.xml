@@ -38,6 +38,10 @@
             android:id="@+id/main_menu_task_manager"
             android:title="@string/task_manager" />
         <item
+            android:icon="@drawable/icon_task_manager"
+            android:id="@+id/main_menu_hud_fps"
+            android:title="@string/hud_and_fps_limit" />
+        <item
             android:icon="@drawable/icon_magnifier"
             android:id="@+id/main_menu_magnifier"
             android:title="@string/magnifier" />
