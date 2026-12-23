@@ -167,7 +167,7 @@ public abstract class AppUtils {
 
     public static PopupWindow showPopupWindow(View anchor, View contentView, int width, int height) {
         Context context = anchor.getContext();
-        PopupWindow popupWindow = new PopupWindow(context);
+        PopupWindow popupWindow = new PopupWindow(contentView.getContext());
         popupWindow.setElevation(5.0f);
 
         if (width == 0 && height == 0) {
