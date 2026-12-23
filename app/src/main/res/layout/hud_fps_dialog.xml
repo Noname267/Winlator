@@ -66,11 +66,11 @@
                     android:text="FPS" />
 
                 <CheckBox
-                    android:id="@+id/CBHudGpu"
+                    android:id="@+id/CBHudRenderer"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="GPU" />
+                    android:text="@string/hud_renderer" />
             </LinearLayout>
 
             <LinearLayout
@@ -79,11 +79,44 @@
                 android:orientation="horizontal">
 
                 <CheckBox
-                    android:id="@+id/CBHudCpu"
+                    android:id="@+id/CBHudGpuUsage"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="CPU" />
+                    android:text="@string/hud_gpu_usage" />
+
+                <CheckBox
+                    android:id="@+id/CBHudGpuName"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/hud_gpu_name" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/CBHudCpuUsage"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/hud_cpu_usage" />
+
+                <CheckBox
+                    android:id="@+id/CBHudCpuTemp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/hud_cpu_temp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
                 <CheckBox
                     android:id="@+id/CBHudRam"
@@ -91,6 +124,13 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="RAM" />
+
+                <CheckBox
+                    android:id="@+id/CBHudPower"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/hud_power" />
             </LinearLayout>
 
             <LinearLayout
@@ -106,12 +146,18 @@
                     android:text="@string/hud_battery_temp" />
 
                 <CheckBox
-                    android:id="@+id/CBHudRenderer"
+                    android:id="@+id/CBHudChargeState"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/hud_renderer" />
+                    android:text="@string/hud_charge_state" />
             </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/CBHudDualCell"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/hud_dual_cell" />
 
             <TextView
                 android:layout_width="match_parent"
