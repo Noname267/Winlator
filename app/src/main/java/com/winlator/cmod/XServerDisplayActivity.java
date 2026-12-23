@@ -2306,12 +2306,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         final Spinner spStyle = dialog.findViewById(R.id.SPHudStyle);
         final View llStyleRow = dialog.findViewById(R.id.LLHudStyleRow);
         final View llModernOptions = dialog.findViewById(R.id.LLModernHudOptions);
-        final CheckBox cbFps = dialog.findViewById(R.id.CBHudFps);
-        final CheckBox cbGpu = dialog.findViewById(R.id.CBHudGpu);
-        final CheckBox cbCpu = dialog.findViewById(R.id.CBHudCpu);
-        final CheckBox cbRam = dialog.findViewById(R.id.CBHudRam);
-        final CheckBox cbBattTemp = dialog.findViewById(R.id.CBHudBattTemp);
-        final CheckBox cbRenderer = dialog.findViewById(R.id.CBHudRenderer);
+        final int[] metricIds = {R.id.CBHudFps, R.id.CBHudRenderer, R.id.CBHudGpuUsage, R.id.CBHudGpuName,
+                R.id.CBHudCpuUsage, R.id.CBHudCpuTemp, R.id.CBHudRam, R.id.CBHudPower,
+                R.id.CBHudBattTemp, R.id.CBHudChargeState};
+        final int[] metricBits = {WinlatorHUD.SHOW_FPS, WinlatorHUD.SHOW_RENDERER, WinlatorHUD.SHOW_GPU_USAGE,
+                WinlatorHUD.SHOW_GPU_NAME, WinlatorHUD.SHOW_CPU_USAGE, WinlatorHUD.SHOW_CPU_TEMP,
+                WinlatorHUD.SHOW_RAM, WinlatorHUD.SHOW_POWER, WinlatorHUD.SHOW_BATTERY_TEMP,
+                WinlatorHUD.SHOW_CHARGE_STATE};
+        final CheckBox cbDualCell = dialog.findViewById(R.id.CBHudDualCell);
+        final SharedPreferences hudPrefs = getSharedPreferences(WinlatorHUD.PREFS, MODE_PRIVATE);
         final android.widget.SeekBar sbScale = dialog.findViewById(R.id.SBHudScale);
         final android.widget.SeekBar sbAlpha = dialog.findViewById(R.id.SBHudAlpha);
         final View btResetHud = dialog.findViewById(R.id.BTResetHud);
@@ -2334,7 +2337,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         final Runnable syncModernUi = () -> {
             if (modernHud == null) return;
             syncing[0] = true;
-            modernHud.syncCheckboxes(cbFps, cbGpu, cbCpu, cbBattTemp, cbRenderer, cbRam);
+            for (int k = 0; k < metricIds.length; k++) {
+                CheckBox metric = dialog.findViewById(metricIds[k]);
+                metric.setChecked(WinlatorHUD.isOptionEnabled(this, metricBits[k]));
+            }
+            cbDualCell.setChecked(hudPrefs.getBoolean(WinlatorHUD.KEY_DUAL_CELL, false));
             sbScale.setProgress(Math.round((modernHud.getHudScale() - 1f) * 50f + 50f));
             sbAlpha.setProgress(Math.round(modernHud.getHudAlpha() * 100f));
             syncing[0] = false;
@@ -2346,12 +2353,16 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         updateVisibility.run();
         syncModernUi.run();
 
-        cbFps.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(0, v); });
-        cbGpu.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(2, v); });
-        cbCpu.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(3, v); });
-        cbRam.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(7, v); });
-        cbBattTemp.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(4, v); });
-        cbRenderer.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(6, v); });
+        for (int k = 0; k < metricIds.length; k++) {
+            final int bit = metricBits[k];
+            CheckBox metric = dialog.findViewById(metricIds[k]);
+            metric.setOnCheckedChangeListener((b, v) -> {
+                if (!syncing[0]) WinlatorHUD.setOptionPreference(this, bit, v);
+            });
+        }
+        cbDualCell.setOnCheckedChangeListener((b, v) -> {
+            if (!syncing[0]) hudPrefs.edit().putBoolean(WinlatorHUD.KEY_DUAL_CELL, v).apply();
+        });
 
         sbScale.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override
