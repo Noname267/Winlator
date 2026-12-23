@@ -169,7 +169,6 @@ public class WinlatorHUD extends View {
             (sharedPreferences, key) -> {
                 if (!KEY_SHOW.equals(key)) return;
                 uiHandler.post(() -> {
-                    // Read the latest value: several toggles may change before this runs.
                     int newMask = sharedPreferences.getInt(KEY_SHOW, SHOW_DEFAULT);
                     if (showMask == newMask) return;
                     showMask = newMask;
