@@ -12,6 +12,8 @@ import androidx.preference.PreferenceManager;
 import com.winlator.cmod.R;
 import com.winlator.cmod.widget.EnvVarsView;
 
+import java.util.Arrays;
+
 public class AddEnvVarDialog extends ContentDialog {
     public AddEnvVarDialog(final Context context, final EnvVarsView envVarsView) {
         super(context, R.layout.add_env_var_dialog);
@@ -29,7 +31,10 @@ public class AddEnvVarDialog extends ContentDialog {
         findViewById(R.id.BTMenu).setOnClickListener((v) -> {
             PopupMenu popupMenu = new PopupMenu(context, v);
             Menu menu = popupMenu.getMenu();
-            for (String[] knownEnvVar : EnvVarsView.knownEnvVars) menu.add(knownEnvVar[0]);
+            Arrays.stream(EnvVarsView.knownEnvVars)
+                    .map(knownEnvVar -> knownEnvVar[0])
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .forEach(menu::add);
 
             popupMenu.setOnMenuItemClickListener((menuItem) -> {
                 etName.setText(menuItem.getTitle());
