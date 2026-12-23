@@ -2,7 +2,6 @@ package com.winlator.cmod.widget;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.widget.ImageButton;
 import android.content.SharedPreferences;
 import android.graphics.PointF;
@@ -93,9 +92,9 @@ public class MagnifierView extends FrameLayout {
         textView = contentView.findViewById(R.id.TextView);
         if (preferences.getBoolean("dark_mode", false)) {
             contentView.setBackgroundResource(R.drawable.content_dialog_background_dark);
-            textView.setTextColor(Color.WHITE);
+            textView.setTextColor(0xffbdbdbd);
             for (int id : new int[]{R.id.BTMove, R.id.BTHide, R.id.BTZoomPlus, R.id.BTZoomMinus}) {
-                ((ImageButton)contentView.findViewById(id)).setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                ((ImageButton)contentView.findViewById(id)).setImageTintList(ColorStateList.valueOf(0xffbdbdbd));
             }
         }
 
