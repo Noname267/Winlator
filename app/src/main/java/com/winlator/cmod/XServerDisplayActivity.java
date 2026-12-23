@@ -1351,8 +1351,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         int hudMode = getHudMode();
         if (hudMode == 1) {
             frameRating = new FrameRating(this, graphicsDriverConfig, displayDriver, displayConfig);
-            frameRating.setVisibility(View.GONE);
             rootView.addView(frameRating);
+            frameRating.post(frameRating);
         } else if (hudMode == 2) {
             modernHud = new WinlatorHUD(this);
             modernHud.setVisibility(View.GONE);
@@ -2193,7 +2193,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             frameRatingWindowId = -1;
             Log.d("XServerDisplayActivity", "Hiding hud for Window " + window.getName());
             if (frameRating != null) {
-                runOnUiThread(() -> frameRating.setVisibility(View.GONE));
                 runOnUiThread(() -> frameRating.reset());
             }
             if (modernHud != null) runOnUiThread(() -> modernHud.onRendererGone());
@@ -2209,9 +2208,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
     
     public void updateFrameRating(int id) {
-        if (frameRatingWindowId != id) return;
-        if (frameRating != null && classicHudEnabled) frameRating.update();
-        if (modernHud != null) modernHud.onFrame();
+        boolean isRendererWindow = frameRatingWindowId == id;
+        if (frameRating != null && classicHudEnabled && (isRendererWindow || frameRatingWindowId == -1)) frameRating.update();
+        if (modernHud != null && isRendererWindow) modernHud.onFrame();
     }
     
     private int getHudMode() {
@@ -2270,11 +2269,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         } else {
             if (frameRating == null) {
                 frameRating = new FrameRating(this, graphicsDriverConfig, displayDriver, displayConfig);
-                frameRating.setVisibility(View.GONE);
                 rootView.addView(frameRating);
             }
             classicHudEnabled = true;
-            if (frameRatingWindowId != -1) frameRating.update();
+            frameRating.setVisibility(View.VISIBLE);
+            frameRating.post(frameRating);
         }
     }
 
