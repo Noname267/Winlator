@@ -1301,6 +1301,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             VulkanXServerView.loadNativeLibrary();
             VulkanXServerView vulkanView = new VulkanXServerView(this, xServer);
             vulkanView.setFilterMode(textureFilter == 1 ? 0 : 1);
+            vulkanView.setScreenEffect(screenConfig.get("effect"));
             String presentMode = displayConfig.get("presentMode", "fifo");
             vulkanView.setPresentMode(presentMode.equals("mailbox") ? 1 : 2);
             xServerView = vulkanView;
@@ -1481,6 +1482,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             }
             
             if (xServer.getXServerView() instanceof XServerView) XServerView.nativeReloadEffects();
+            else if (xServer.getXServerView() instanceof VulkanXServerView) ((VulkanXServerView)xServer.getXServerView()).setScreenEffect(screenConfig.get("effect"));
         });
         
         dialog.show();
