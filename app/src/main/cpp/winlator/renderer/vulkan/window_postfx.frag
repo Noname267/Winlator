@@ -425,6 +425,65 @@ vec3 applyColorBoost(vec2 uv, float strength) {
     return clamp(result, 0.0, 1.0);
 }
 
+vec3 applyScreenAnime(vec2 uv) {
+    vec3 c = texture(texSampler, uv).rgb;
+    c = adjustSaturation(c, 1.18);
+    c = adjustContrast(c, 1.08);
+    c = pow(max(c, vec3(0.0)), vec3(0.95));
+    c = floor(c * 31.0 + 0.5) / 31.0;
+    return clamp(c, 0.0, 1.0);
+}
+
+vec3 applyScreenCRT(vec2 uv) {
+    ivec2 size = textureSize(texSampler, 0);
+    vec2 uvR = (uv - 0.5) * 1.0025 + 0.5;
+    vec2 uvB = (uv - 0.5) / 1.0025 + 0.5;
+    ivec2 coord  = clamp(ivec2(uv  * vec2(size)), ivec2(0), size - 1);
+    ivec2 coordR = clamp(ivec2(uvR * vec2(size)), ivec2(0), size - 1);
+    ivec2 coordB = clamp(ivec2(uvB * vec2(size)), ivec2(0), size - 1);
+    vec3 c = vec3(texelFetch(texSampler, coordR, 0).r,
+                  texelFetch(texSampler, coord,  0).g,
+                  texelFetch(texSampler, coordB, 0).b);
+    float scanlineX = abs(sin(uv.x * 1024.0) * 0.5 * 0.125);
+    float scanlineY = abs(sin(uv.y * 1024.0) * 0.5 * 0.375);
+    return mix(c, vec3(0.0), scanlineX + scanlineY);
+}
+
+vec3 applyScreenFilmic(vec2 uv) {
+    vec3 texel = texture(texSampler, uv).rgb;
+    vec3 film = acesTonemap(texel * 1.22);
+    film = adjustContrast(film, 1.055);
+    film = adjustSaturation(film, 1.045);
+    return clamp(mix(texel, film, 0.78), 0.0, 1.0);
+}
+
+vec3 applyScreenGameClarity(vec2 uv) {
+    vec3 c = texture(texSampler, uv).rgb;
+    float mid = 1.0 - abs(luma(c) * 2.0 - 1.0);
+    c = adjustContrast(c, 1.045 + 0.055 * mid);
+    c = adjustSaturation(c, 1.08 + 0.06 * mid);
+    float y = luma(c);
+    float curve = y + (y - 0.5) * (0.08 * mid);
+    c *= curve / max(y, 1e-4);
+    return clamp(c, 0.0, 1.0);
+}
+
+vec3 applyScreenHDR(vec2 uv) {
+    vec3 lin = pow(texture(texSampler, uv).rgb, vec3(2.2));
+    vec3 mapped = acesTonemap(lin * 0.9);
+    vec3 c = pow(mix(lin, mapped, 0.72), vec3(1.0 / 2.2));
+    c = adjustContrast(c, 1.05);
+    return adjustSaturation(c, 1.08);
+}
+
+vec3 applyScreenVivid(vec2 uv) {
+    vec3 c = clamp((texture(texSampler, uv).rgb - 0.022) / 0.956, 0.0, 1.0);
+    c = adjustContrast(c, 1.13);
+    c = adjustSaturation(c, 1.28);
+    c = pow(max(c, vec3(0.0)), vec3(0.93));
+    return clamp(c, 0.0, 1.0);
+}
+
 void main() {
     vec2 uv = fragTexCoord;
     vec3 rgb;
@@ -449,6 +508,12 @@ void main() {
     else if (pc.effectId == 19) rgb = applyPixelClean            (uv, pc.sharpness);
     else if (pc.effectId == 20) rgb = applyAnimeEdge             (uv, pc.sharpness);
     else if (pc.effectId == 21) rgb = applyColorBoost            (uv, pc.sharpness);
+    else if (pc.effectId == 22) rgb = applyScreenAnime(uv);
+    else if (pc.effectId == 23) rgb = applyScreenCRT(uv);
+    else if (pc.effectId == 24) rgb = applyScreenFilmic(uv);
+    else if (pc.effectId == 25) rgb = applyScreenGameClarity(uv);
+    else if (pc.effectId == 26) rgb = applyScreenHDR(uv);
+    else if (pc.effectId == 27) rgb = applyScreenVivid(uv);
     else                        rgb = texture(texSampler, uv).rgb;
     outColor = vec4(rgb, 1.0);
 }

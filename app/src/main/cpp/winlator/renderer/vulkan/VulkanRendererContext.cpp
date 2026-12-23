@@ -677,17 +677,10 @@ void VulkanRendererContext::createPostFXPipeline() {
 void VulkanRendererContext::setPostFXMode(int mode) {
     RLOG("setPostFXMode: %d -> %d", postFXMode, mode);
     if (postFXMode == mode) return;
-    postFXMode = mode;
-    if (mode > 0) {
-        if (filterMode != 2 && filterMode != 3 && postfxPipeline == VK_NULL_HANDLE)
-            createPostFXPipeline();
-    } else {
-        if (filterMode != 5 && postfxPipeline != VK_NULL_HANDLE) {
-            vk_.DeviceWaitIdle(device);
-            vk_.DestroyPipeline(device, postfxPipeline, nullptr);
-            postfxPipeline = VK_NULL_HANDLE;
-            RLOG("setPostFXMode: postfxPipeline destruído");
-        }
+    {
+        std::unique_lock<std::shared_mutex> frameLock(frameMutex);
+        if (mode > 0 && postfxPipeline == VK_NULL_HANDLE) createPostFXPipeline();
+        postFXMode = mode;
     }
     needsRender.store(true); dirtyCV.notify_one();
 }
