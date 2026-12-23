@@ -92,12 +92,14 @@ import com.winlator.cmod.math.XForm;
 import com.winlator.cmod.midi.MidiHandler;
 import com.winlator.cmod.midi.MidiManager;
 import com.winlator.cmod.services.NotificationService;
+import com.winlator.cmod.widget.FpsLimiterControl;
 import com.winlator.cmod.widget.FrameRating;
 import com.winlator.cmod.widget.InputControlsView;
 import com.winlator.cmod.widget.LogView;
 import com.winlator.cmod.widget.MagnifierView;
 import com.winlator.cmod.widget.TouchpadView;
 import com.winlator.cmod.widget.VulkanXServerView;
+import com.winlator.cmod.widget.WinlatorHUD;
 import com.winlator.cmod.widget.XServerRendererView;
 import com.winlator.cmod.widget.XServerView;
 import com.winlator.cmod.winhandler.MouseEventFlags;
@@ -149,6 +151,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     private InputControlsManager inputControlsManager;
     private ImageFs imageFs;
     private FrameRating frameRating = null;
+    private WinlatorHUD modernHud = null;
+    private boolean classicHudEnabled = true;
     private Runnable editInputControlsCallback;
     private Shortcut shortcut;
     private String displayDriver = Container.DEFAULT_DISPLAY_DRIVER;
@@ -933,6 +937,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     protected void onDestroy() {
+        if (modernHud != null) modernHud.disableByUser(false);
         super.onDestroy();
     }
 
@@ -1028,6 +1033,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 break;
             case R.id.main_menu_pip_mode:
                 enterPictureInPictureMode();
+                drawerLayout.closeDrawers();
+                break;
+            case R.id.main_menu_hud_fps:
+                showHudFpsDialog();
                 drawerLayout.closeDrawers();
                 break;
             case R.id.main_menu_task_manager:
@@ -1339,11 +1348,19 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             startTouchscreenTimeout();
         }
 
-        if (isShowFPS()) {
+        int hudMode = getHudMode();
+        if (hudMode == 1) {
             frameRating = new FrameRating(this, graphicsDriverConfig, displayDriver, displayConfig);
             frameRating.setVisibility(View.GONE);
             rootView.addView(frameRating);
+        } else if (hudMode == 2) {
+            modernHud = new WinlatorHUD(this);
+            modernHud.setVisibility(View.GONE);
+            rootView.addView(modernHud);
+            applyModernHudGpuName();
+            modernHud.enableByUser();
         }
+        applySavedFpsLimit();
 
         // Get the fullscreen stretched extra from the shortcut if available
         String shortcutFullscreenStretched = shortcut != null ? shortcut.getExtra("fullscreenStretched") : null;
@@ -1374,8 +1391,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             String simTouchScreen = shortcut.getExtra("simTouchScreen");
             touchpadView.setSimTouchScreen(simTouchScreen.equals("1"));
-
-            touchpadView.setMouseEnabled(!shortcut.getExtra("disableMouse").equals("1"));
         }
 
         AppUtils.observeSoftKeyboardVisibility(drawerLayout, xServerView::setScreenOffsetYRelativeToCursor);
@@ -2100,6 +2115,19 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         return container;
     }
 
+    public Shortcut getShortcut() {
+        return shortcut;
+    }
+
+    public String getHudGraphicsFallback() {
+        String driver = displayDriver != null ? displayDriver.toLowerCase() : "";
+        if (driver.equals("vulkan")) return "Vulkan";
+        if (driver.equals("displayx")) {
+            return "1".equals(String.valueOf(displayConfig.get("trueDisplayX"))) ? "DisplayX+" : "DisplayX";
+        }
+        return "EGL";
+    }
+
     public void setDXWrapper(String dxwrapper) {
         this.dxwrapper = dxwrapper;
     }
@@ -2151,20 +2179,24 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     private void changeFrameRatingVisibility(Window window, Property property) {
-        if (frameRating == null) return;
+        if (frameRating == null && modernHud == null) return;
 
         if (property != null) {
             if (frameRatingWindowId == -1 && property.nameAsString().contains("_MESA_DRV")) {
                 frameRatingWindowId = window.id;
                 Log.d("XServerDisplayActivity", "Showing hud for Window " + window.getName());
-                frameRating.update();
+                if (frameRating != null && classicHudEnabled) frameRating.update();
+                if (modernHud != null) runOnUiThread(() -> modernHud.onRendererDetected(null));
             }
         }
-        else if (frameRatingWindowId != -1) {
+        else if (frameRatingWindowId != -1 && window.id == frameRatingWindowId) {
             frameRatingWindowId = -1;
             Log.d("XServerDisplayActivity", "Hiding hud for Window " + window.getName());
-            runOnUiThread(() -> frameRating.setVisibility(View.GONE));
-            runOnUiThread(() -> frameRating.reset());
+            if (frameRating != null) {
+                runOnUiThread(() -> frameRating.setVisibility(View.GONE));
+                runOnUiThread(() -> frameRating.reset());
+            }
+            if (modernHud != null) runOnUiThread(() -> modernHud.onRendererGone());
         }
     }
 
@@ -2178,9 +2210,215 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     
     public void updateFrameRating(int id) {
         if (frameRatingWindowId != id) return;
-        frameRating.update();
+        if (frameRating != null && classicHudEnabled) frameRating.update();
+        if (modernHud != null) modernHud.onFrame();
     }
     
+    private int getHudMode() {
+        if (container == null) return 0;
+        String base = container.getExtra("hudMode");
+        String mode = shortcut != null ? shortcut.getExtra("hudMode", base) : base;
+        if (mode == null || mode.isEmpty()) return isShowFPS() ? 1 : 0;
+        try {
+            int parsed = Integer.parseInt(mode.trim());
+            return parsed == 1 || parsed == 2 ? parsed : 0;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void saveHudMode(int mode) {
+        if (shortcut != null) {
+            shortcut.putExtra("hudMode", String.valueOf(mode));
+            shortcut.saveData();
+        } else if (container != null) {
+            container.putExtra("hudMode", String.valueOf(mode));
+            container.saveData();
+        }
+    }
+
+    private void applySavedFpsLimit() {
+        if (container == null || xServerView == null) return;
+        String saved = shortcut != null ? shortcut.getExtra("nativeFpsLimit", "") : "";
+        if (saved == null || saved.isEmpty()) saved = container.getExtra("nativeFpsLimit", "");
+        int limit = 0;
+        try {
+            limit = Math.max(0, Integer.parseInt(saved.trim()));
+        } catch (Exception ignored) {}
+        xServerView.setFpsLimit(limit);
+    }
+
+    private void applyModernHudGpuName() {
+        if (modernHud == null) return;
+        try {
+            modernHud.setGpuName(GPUInformation.getRenderer(graphicsDriverConfig.get("version").toString(), this));
+        } catch (Throwable ignored) {}
+    }
+
+    private void enableHud(int style) {
+        FrameLayout rootView = findViewById(R.id.FLXServerDisplay);
+        if (rootView == null) return;
+        if (style == 2) {
+            if (modernHud == null) {
+                modernHud = new WinlatorHUD(this);
+                modernHud.setVisibility(View.GONE);
+                rootView.addView(modernHud);
+                applyModernHudGpuName();
+                if (frameRatingWindowId != -1) modernHud.onRendererDetected(null);
+            }
+            modernHud.enableByUser();
+        } else {
+            if (frameRating == null) {
+                frameRating = new FrameRating(this, graphicsDriverConfig, displayDriver, displayConfig);
+                frameRating.setVisibility(View.GONE);
+                rootView.addView(frameRating);
+            }
+            classicHudEnabled = true;
+            if (frameRatingWindowId != -1) frameRating.update();
+        }
+    }
+
+    private void disableHud(boolean classic, boolean modern) {
+        if (classic) {
+            classicHudEnabled = false;
+            if (frameRating != null) frameRating.setVisibility(View.GONE);
+        }
+        if (modern && modernHud != null) modernHud.disableByUser(false);
+    }
+
+    private void showHudFpsDialog() {
+        final ContentDialog dialog = new ContentDialog(getDialogContext(), R.layout.hud_fps_dialog);
+        dialog.setTitle(R.string.hud_and_fps_limit);
+        dialog.setIcon(R.drawable.icon_task_manager);
+        dialog.getWindow().setBackgroundDrawableResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+
+        int textColor = ContextCompat.getColor(this, isDarkMode ? R.color.white : R.color.black);
+        ViewGroup dialogViewGroup = (ViewGroup) dialog.getWindow().getDecorView().findViewById(android.R.id.content);
+        setTextColorForDialog(dialogViewGroup, textColor);
+
+        FrameLayout flFpsLimiter = dialog.findViewById(R.id.FLFpsLimiter);
+        flFpsLimiter.addView(new FpsLimiterControl(getDialogContext(), isDarkMode),
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final CheckBox cbMaster = dialog.findViewById(R.id.CBHudMaster);
+        final Spinner spStyle = dialog.findViewById(R.id.SPHudStyle);
+        final View llStyleRow = dialog.findViewById(R.id.LLHudStyleRow);
+        final View llModernOptions = dialog.findViewById(R.id.LLModernHudOptions);
+        final CheckBox cbFps = dialog.findViewById(R.id.CBHudFps);
+        final CheckBox cbGpu = dialog.findViewById(R.id.CBHudGpu);
+        final CheckBox cbCpu = dialog.findViewById(R.id.CBHudCpu);
+        final CheckBox cbRam = dialog.findViewById(R.id.CBHudRam);
+        final CheckBox cbBattTemp = dialog.findViewById(R.id.CBHudBattTemp);
+        final CheckBox cbRenderer = dialog.findViewById(R.id.CBHudRenderer);
+        final android.widget.SeekBar sbScale = dialog.findViewById(R.id.SBHudScale);
+        final android.widget.SeekBar sbAlpha = dialog.findViewById(R.id.SBHudAlpha);
+        final View btResetHud = dialog.findViewById(R.id.BTResetHud);
+
+        ArrayList<String> styleItems = new ArrayList<>();
+        styleItems.add(getString(R.string.hud_style_classic));
+        styleItems.add(getString(R.string.hud_style_modern));
+        spStyle.setAdapter(new ArrayAdapter<>(spStyle.getContext(), android.R.layout.simple_spinner_dropdown_item, styleItems));
+        spStyle.setPopupBackgroundResource(isDarkMode ? R.drawable.content_dialog_background_dark : R.drawable.content_dialog_background);
+
+        final boolean[] syncing = {false};
+
+        final Runnable updateVisibility = () -> {
+            boolean on = cbMaster.isChecked();
+            boolean modern = spStyle.getSelectedItemPosition() == 1;
+            llStyleRow.setVisibility(on ? View.VISIBLE : View.GONE);
+            llModernOptions.setVisibility(on && modern ? View.VISIBLE : View.GONE);
+        };
+
+        final Runnable syncModernUi = () -> {
+            if (modernHud == null) return;
+            syncing[0] = true;
+            modernHud.syncCheckboxes(cbFps, cbGpu, cbCpu, cbBattTemp, cbRenderer, cbRam);
+            sbScale.setProgress(Math.round((modernHud.getHudScale() - 1f) * 50f + 50f));
+            sbAlpha.setProgress(Math.round(modernHud.getHudAlpha() * 100f));
+            syncing[0] = false;
+        };
+
+        int currentMode = getHudMode();
+        cbMaster.setChecked(currentMode != 0);
+        spStyle.setSelection(currentMode == 2 ? 1 : 0, false);
+        updateVisibility.run();
+        syncModernUi.run();
+
+        cbFps.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(0, v); });
+        cbGpu.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(2, v); });
+        cbCpu.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(3, v); });
+        cbRam.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(7, v); });
+        cbBattTemp.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(4, v); });
+        cbRenderer.setOnCheckedChangeListener((b, v) -> { if (!syncing[0] && modernHud != null) modernHud.toggleElement(6, v); });
+
+        sbScale.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                if (syncing[0] || !fromUser || modernHud == null) return;
+                modernHud.setHudScale(Math.max(0.5f, 1f + (progress - 50f) / 50f), false);
+            }
+
+            @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+                if (modernHud != null) modernHud.setHudScale(Math.max(0.5f, 1f + (seekBar.getProgress() - 50f) / 50f), true);
+            }
+        });
+
+        sbAlpha.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                if (syncing[0] || !fromUser || modernHud == null) return;
+                modernHud.setHudAlpha(Math.max(10, progress) / 100f, false);
+            }
+
+            @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+                if (modernHud != null) modernHud.setHudAlpha(Math.max(10, seekBar.getProgress()) / 100f, true);
+            }
+        });
+
+        btResetHud.setOnClickListener(v -> {
+            if (modernHud == null) return;
+            modernHud.forceReset();
+            syncModernUi.run();
+        });
+
+        cbMaster.setOnCheckedChangeListener((b, checked) -> {
+            int style = spStyle.getSelectedItemPosition() == 1 ? 2 : 1;
+            if (checked) {
+                enableHud(style);
+                saveHudMode(style);
+                syncModernUi.run();
+            } else {
+                disableHud(true, true);
+                saveHudMode(0);
+            }
+            updateVisibility.run();
+        });
+
+        spStyle.post(() -> spStyle.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (!cbMaster.isChecked()) return;
+                int style = position == 1 ? 2 : 1;
+                disableHud(style == 2, style == 1);
+                enableHud(style);
+                saveHudMode(style);
+                syncModernUi.run();
+                updateVisibility.run();
+            }
+
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        }));
+
+        dialog.setCanceledOnTouchOutside(true);
+        dialog.show();
+    }
+
     public boolean isShowFPS() {
         return (container != null) && container.isShowFPS();
     }
