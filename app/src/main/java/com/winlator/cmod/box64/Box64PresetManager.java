@@ -82,8 +82,8 @@ public abstract class Box64PresetManager {
                 envVars.put("BOX64_MMAP32", "1");
             }
         }
-        else if (id.equals(Box64Preset.PERFORMANCE)) {
-            envVars.put(ucPrefix+"_DYNAREC_SAFEFLAGS", "1");
+        else if (id.equals(Box64Preset.PERFORMANCE) || id.equals(Box64Preset.TURBO_BOOST)) {
+            envVars.put(ucPrefix+"_DYNAREC_SAFEFLAGS", id.equals(Box64Preset.TURBO_BOOST) ? "0" : "1");
             envVars.put(ucPrefix+"_DYNAREC_FASTNAN", "1");
             envVars.put(ucPrefix+"_DYNAREC_FASTROUND", "1");
             envVars.put(ucPrefix+"_DYNAREC_X87DOUBLE", "0");
@@ -117,6 +117,7 @@ public abstract class Box64PresetManager {
         presets.add(new Box64Preset(Box64Preset.COMPATIBILITY, context.getString(R.string.compatibility)));
         presets.add(new Box64Preset(Box64Preset.INTERMEDIATE, context.getString(R.string.intermediate)));
         presets.add(new Box64Preset(Box64Preset.PERFORMANCE, context.getString(R.string.performance)));
+        presets.add(new Box64Preset(Box64Preset.TURBO_BOOST, context.getString(R.string.turbo_boost)));
         for (String[] preset : customPresetsIterator(prefix, context)) presets.add(new Box64Preset(preset[0], preset[1]));
         return presets;
     }
