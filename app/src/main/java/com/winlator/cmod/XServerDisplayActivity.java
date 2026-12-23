@@ -2181,8 +2181,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     private void changeFrameRatingVisibility(Window window, Property property) {
-        if (frameRating == null && modernHud == null) return;
-
         if (property != null) {
             if (frameRatingWindowId == -1 && property.nameAsString().contains("_MESA_DRV")) {
                 frameRatingWindowId = window.id;
