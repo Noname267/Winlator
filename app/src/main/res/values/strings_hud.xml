@@ -13,6 +13,13 @@
     <string name="hud_size">Size</string>
     <string name="hud_opacity">Opacity</string>
     <string name="hud_reset">Reset HUD</string>
-    <string name="hud_battery_temp">Batt/Temp</string>
+    <string name="hud_battery_temp">Battery Temp</string>
+    <string name="hud_gpu_usage">GPU Usage</string>
+    <string name="hud_gpu_name">GPU Name</string>
+    <string name="hud_cpu_usage">CPU Usage</string>
+    <string name="hud_cpu_temp">CPU Temp</string>
+    <string name="hud_power">Power</string>
+    <string name="hud_charge_state">Charge State</string>
+    <string name="hud_dual_cell">Dual-cell correction</string>
     <string name="hud_renderer">Renderer</string>
 </resources>
