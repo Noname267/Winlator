@@ -39,6 +39,10 @@ VulkanRendererContext::VulkanRendererContext(ANativeWindow* win, int cW, int cH,
       containerWidth(cW), containerHeight(cH),
       adrenotoolsHandle(aHandle), validationRequested(enableValidation)
 {
+    if (window) {
+        surfaceWidth = ANativeWindow_getWidth(window);
+        surfaceHeight = ANativeWindow_getHeight(window);
+    }
     createInstance(); createSurface(); pickPhysicalDevice(); createLogicalDevice();
     createSwapchain(); createRenderPass(); createDSLayout();
     createPipeline(true, pipeline);
@@ -382,7 +386,12 @@ void VulkanRendererContext::createSwapchain() {
     vk_.GetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice,surface,&caps);
 
     VkExtent2D logicalExt;
-    if (caps.currentExtent.width != 0xFFFFFFFF) {
+    if (surfaceWidth > 0 && surfaceHeight > 0) {
+        logicalExt = {
+            std::clamp((uint32_t)surfaceWidth, caps.minImageExtent.width, caps.maxImageExtent.width),
+            std::clamp((uint32_t)surfaceHeight, caps.minImageExtent.height, caps.maxImageExtent.height)
+        };
+    } else if (caps.currentExtent.width != 0xFFFFFFFF) {
         logicalExt = caps.currentExtent;
     } else if (window) {
         int winW = ANativeWindow_getWidth(window);
@@ -1052,7 +1061,7 @@ void VulkanRendererContext::renderFrame() {
     if (surfaceDetached.load(std::memory_order_acquire)) return;
     if (surfaceWidth==0||surfaceHeight==0) { swapchainRetryPending.store(true); return; }
 
-    if (fbResized.load()) {
+    if (fbResized.exchange(false)) {
         for (auto& f:inFlightFences) vk_.WaitForFences(device,1,&f,VK_TRUE,UINT64_MAX);
         vk_.DeviceWaitIdle(device);
         cleanupSwapchain();
@@ -1069,8 +1078,8 @@ void VulkanRendererContext::renderFrame() {
         catch(const std::exception& e){
             if (!swapchainRetryPending.exchange(true)) RLOG_E("swapchain recreate failed: %s",e.what());
         }
+        if (!ok) fbResized.store(true);
         if (ok) {
-            fbResized.store(false);
             swapchainRetryPending.store(false);
             needsRender.store(true);
             dirtyCV.notify_one();
@@ -1291,6 +1300,8 @@ bool VulkanRendererContext::reattachSurface(ANativeWindow* newWindow) {
     }
     {
         std::unique_lock<std::shared_mutex> frameLock(frameMutex);
+        surfaceWidth  = ANativeWindow_getWidth(window);
+        surfaceHeight = ANativeWindow_getHeight(window);
         try {
             createSwapchain();
             createFramebuffers();
@@ -1300,9 +1311,6 @@ bool VulkanRendererContext::reattachSurface(ANativeWindow* newWindow) {
             __android_log_print(ANDROID_LOG_ERROR, "Winlator_Renderer", "reattachSurface: swapchain recreate failed");
             return false;
         }
-
-        surfaceWidth  = ANativeWindow_getWidth(window);
-        surfaceHeight = ANativeWindow_getHeight(window);
         swapchainRetryPending.store(false);
         surfaceDetached.store(false, std::memory_order_release);
     }
