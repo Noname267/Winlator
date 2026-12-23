@@ -12,6 +12,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -29,6 +30,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.util.Rational;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -1032,7 +1034,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 drawerLayout.closeDrawers();
                 break;
             case R.id.main_menu_pip_mode:
-                enterPictureInPictureMode();
+                Rational aspectRatio = new Rational(xServer.screenInfo.width, xServer.screenInfo.height);
+                if (aspectRatio.floatValue() > 2.39f) aspectRatio = new Rational(239, 100);
+                else if (aspectRatio.floatValue() < 1 / 2.39f) aspectRatio = new Rational(100, 239);
+                enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(aspectRatio).build());
                 drawerLayout.closeDrawers();
                 break;
             case R.id.main_menu_hud_fps:
