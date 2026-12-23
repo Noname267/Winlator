@@ -25,6 +25,7 @@ import com.winlator.cmod.xserver.WindowAttributes;
 import com.winlator.cmod.xserver.WindowManager;
 import com.winlator.cmod.xserver.XServer;
 
+import java.util.Locale;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -66,6 +67,7 @@ public class VulkanXServerView extends XServerRendererView implements SurfaceHol
 
     private int pendingPresentMode = 2;
     private int pendingFilterMode = 0;
+    private int pendingPostFXMode = 0;
     private boolean pendingSwapRB = false;
 
     public static synchronized void loadNativeLibrary() {
@@ -135,6 +137,7 @@ public class VulkanXServerView extends XServerRendererView implements SurfaceHol
     @FastNative private native void nativeRemoveWindow(long handle, long id);
 
     private native void nativeSetFilterMode(long handle, int mode);
+    private native void nativeSetPostFXMode(long handle, int mode);
     private native void nativeSetSwapRB(long handle, boolean enabled);
     private native void nativeSetPresentMode(long handle, int mode);
 
@@ -163,6 +166,7 @@ public class VulkanXServerView extends XServerRendererView implements SurfaceHol
     private void applyRendererSettings() {
         nativeSetPresentMode(nativeHandle, pendingPresentMode);
         nativeSetFilterMode(nativeHandle, pendingFilterMode);
+        nativeSetPostFXMode(nativeHandle, pendingPostFXMode);
         nativeSetSwapRB(nativeHandle, pendingSwapRB);
         updateTransform();
         nativeSetCursorVisible(nativeHandle, cursorVisible);
@@ -616,6 +620,23 @@ public class VulkanXServerView extends XServerRendererView implements SurfaceHol
         pendingFilterMode = mode;
         synchronized (lock) {
             if (nativeHandle != 0) nativeSetFilterMode(nativeHandle, mode);
+        }
+    }
+
+    public void setScreenEffect(String effect) {
+        int mode = 0;
+        switch (effect.toLowerCase(Locale.ENGLISH)) {
+            case "anime": mode = 22; break;
+            case "crt": mode = 23; break;
+            case "filmic": mode = 24; break;
+            case "gameclarity": mode = 25; break;
+            case "hdr": mode = 26; break;
+            case "vivid": mode = 27; break;
+        }
+
+        synchronized (lock) {
+            pendingPostFXMode = mode;
+            if (nativeHandle != 0) nativeSetPostFXMode(nativeHandle, mode);
         }
     }
 
