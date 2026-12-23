@@ -1,7 +1,6 @@
 package com.winlator.cmod;
 
 import androidx.preference.PreferenceManager;
-import androidx.core.content.ContextCompat;
 import android.view.ViewGroup;
 import android.view.ContextThemeWrapper;
 import android.graphics.Color;
@@ -199,7 +198,6 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
         updateLayout.run();
 
         PopupWindow popupWindow = AppUtils.showPopupWindow(anchorView, view, 340, 0);
-        if (isDarkMode) popupWindow.setBackgroundDrawable(ContextCompat.getDrawable(this, R.drawable.content_dialog_background_dark));
         popupWindow.setOnDismissListener(() -> {
             String text = etCustomText.getText().toString().trim();
             byte iconId = 0;
