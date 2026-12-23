@@ -1,5 +1,11 @@
 package com.winlator.cmod;
 
+import androidx.preference.PreferenceManager;
+import androidx.core.content.ContextCompat;
+import android.view.ViewGroup;
+import android.view.ContextThemeWrapper;
+import android.graphics.Color;
+import android.content.Context;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -86,7 +92,9 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
 
     private void showControlElementSettings(View anchorView) {
         final ControlElement element = inputControlsView.getSelectedElement();
-        View view = LayoutInflater.from(this).inflate(R.layout.control_element_settings, null);
+        boolean isDarkMode = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_mode", false);
+        Context context = isDarkMode ? new ContextThemeWrapper(this, R.style.AppThemeFullscreen_Dark) : this;
+        View view = LayoutInflater.from(context).inflate(R.layout.control_element_settings, null);
 
         final Runnable updateLayout = () -> {
             ControlElement.Type type = element.getType();
@@ -118,6 +126,8 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
             profile.save();
             inputControlsView.invalidate();
         });
+
+        if (isDarkMode) applyDarkStyle(view);
 
         NumberPicker npColumns = view.findViewById(R.id.NPColumns);
         npColumns.setValue(element.getBindingCount());
@@ -189,6 +199,7 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
         updateLayout.run();
 
         PopupWindow popupWindow = AppUtils.showPopupWindow(anchorView, view, 340, 0);
+        if (isDarkMode) popupWindow.setBackgroundDrawable(ContextCompat.getDrawable(this, R.drawable.content_dialog_background_dark));
         popupWindow.setOnDismissListener(() -> {
             String text = etCustomText.getText().toString().trim();
             byte iconId = 0;
@@ -207,8 +218,24 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
         });
     }
 
+    private void applyDarkStyle(View view) {
+        if (view instanceof Spinner || view instanceof EditText) {
+            int left = view.getPaddingLeft();
+            int top = view.getPaddingTop();
+            int right = view.getPaddingRight();
+            int bottom = view.getPaddingBottom();
+            view.setBackgroundResource(view instanceof Spinner ? R.drawable.combo_box_dark : R.drawable.edit_text_dark);
+            view.setPadding(left, top, right, bottom);
+            if (view instanceof EditText) ((EditText)view).setTextColor(Color.WHITE);
+        }
+        else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup)view;
+            for (int i = 0; i < group.getChildCount(); i++) applyDarkStyle(group.getChildAt(i));
+        }
+    }
+
     private void loadTypeSpinner(final ControlElement element, Spinner spinner, Runnable callback) {
-        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, ControlElement.Type.names()));
+        spinner.setAdapter(new ArrayAdapter<>(spinner.getContext(), android.R.layout.simple_spinner_dropdown_item, ControlElement.Type.names()));
         spinner.setSelection(element.getType().ordinal(), false);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -225,7 +252,7 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
     }
 
     private void loadShapeSpinner(final ControlElement element, Spinner spinner) {
-        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, ControlElement.Shape.names()));
+        spinner.setAdapter(new ArrayAdapter<>(spinner.getContext(), android.R.layout.simple_spinner_dropdown_item, ControlElement.Shape.names()));
         spinner.setSelection(element.getShape().ordinal(), false);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -258,7 +285,8 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
     }
 
     private void loadBindingSpinner(final ControlElement element, LinearLayout container, final int index, int titleResId) {
-        View view = LayoutInflater.from(this).inflate(R.layout.binding_field, container, false);
+        View view = LayoutInflater.from(container.getContext()).inflate(R.layout.binding_field, container, false);
+        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_mode", false)) applyDarkStyle(view);
         ((TextView)view.findViewById(R.id.TVTitle)).setText(titleResId);
         final Spinner sBindingType = view.findViewById(R.id.SBindingType);
         final Spinner sBinding = view.findViewById(R.id.SBinding);
@@ -277,7 +305,7 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
                     break;
             }
 
-            sBinding.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, bindingEntries));
+            sBinding.setAdapter(new ArrayAdapter<>(sBinding.getContext(), android.R.layout.simple_spinner_dropdown_item, bindingEntries));
             AppUtils.setSpinnerSelectionFromValue(sBinding, element.getBindingAt(index).toString());
         };
 
@@ -334,7 +362,7 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
     }
 
     private void loadRangeSpinner(final ControlElement element, Spinner spinner) {
-        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, ControlElement.Range.names()));
+        spinner.setAdapter(new ArrayAdapter<>(spinner.getContext(), android.R.layout.simple_spinner_dropdown_item, ControlElement.Range.names()));
         spinner.setSelection(element.getRange().ordinal(), false);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -369,11 +397,12 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
         params.setMargins(margin, 0, margin, 0);
 
         for (final byte id : iconIds) {
-            ImageView imageView = new ImageView(this);
+            ImageView imageView = new ImageView(parent.getContext());
             imageView.setLayoutParams(params);
             imageView.setPadding(padding, padding, padding, padding);
             imageView.setBackgroundResource(R.drawable.icon_background);
             imageView.setTag(id);
+            if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_mode", false)) imageView.setColorFilter(Color.WHITE);
             imageView.setSelected(id == selectedId);
             imageView.setOnClickListener((v) -> {
                 for (int i = 0; i < parent.getChildCount(); i++) parent.getChildAt(i).setSelected(false);

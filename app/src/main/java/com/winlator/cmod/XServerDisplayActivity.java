@@ -1057,7 +1057,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 
                 if (magnifierView == null) {
                     FrameLayout container = findViewById(R.id.FLXServerDisplay);
-                    magnifierView = new MagnifierView(this);
+                    magnifierView = new MagnifierView(getDialogContext());
                     magnifierView.setZoomButtonCallback(value -> {
                         view.setMagnifierZoom(Mathf.clamp(view.getMagnifierZoom() + value, 1.0f, 3.0f));
                         magnifierView.setZoomValue(view.getMagnifierZoom());
@@ -1447,7 +1447,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
     
     private void showScreenDialog() {
-        final ContentDialog dialog = new ContentDialog(this, R.layout.screen_config_dialog);
+        final ContentDialog dialog = new ContentDialog(getDialogContext(), R.layout.screen_config_dialog);
         dialog.setTitle(R.string.screen);
         dialog.setIcon(R.drawable.icon_screen_effect);
         
@@ -1462,7 +1462,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         setTextColorForDialog(dialogViewGroup, textColor);
         
         String[] effects = getResources().getStringArray(R.array.screen_effects);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, effects);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(sEffects.getContext(), android.R.layout.simple_spinner_item, effects);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         sEffects.setAdapter(adapter);
         
