@@ -1,5 +1,7 @@
 package com.winlator.cmod;
 
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import androidx.preference.PreferenceManager;
 import android.view.ViewGroup;
 import android.view.ContextThemeWrapper;
@@ -222,7 +224,16 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
             int top = view.getPaddingTop();
             int right = view.getPaddingRight();
             int bottom = view.getPaddingBottom();
-            view.setBackgroundResource(view instanceof Spinner ? R.drawable.combo_box_dark : R.drawable.edit_text_dark);
+            if (view instanceof Spinner) {
+                view.setBackgroundResource(R.drawable.combo_box_dark);
+                view.setBackgroundTintList(ColorStateList.valueOf(0xff9e9e9e));
+            }
+            else {
+                GradientDrawable border = new GradientDrawable();
+                border.setCornerRadius(UnitUtils.dpToPx(4));
+                border.setStroke((int)UnitUtils.dpToPx(1), 0xff9e9e9e);
+                view.setBackground(border);
+            }
             view.setPadding(left, top, right, bottom);
             if (view instanceof EditText) ((EditText)view).setTextColor(Color.WHITE);
         }
@@ -400,7 +411,7 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
             imageView.setPadding(padding, padding, padding, padding);
             imageView.setBackgroundResource(R.drawable.icon_background);
             imageView.setTag(id);
-            if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_mode", false)) imageView.setColorFilter(Color.WHITE);
+            if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_mode", false)) imageView.setColorFilter(0xffbdbdbd);
             imageView.setSelected(id == selectedId);
             imageView.setOnClickListener((v) -> {
                 for (int i = 0; i < parent.getChildCount(); i++) parent.getChildAt(i).setSelected(false);
